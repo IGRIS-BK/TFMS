@@ -1,0 +1,16 @@
+
+import { Navigate } from "react-router-dom";
+import type { JSX } from "react/jsx-runtime";
+
+const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
+  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
+
+  if (!isLoggedIn) {
+    // redirect to login if not logged in
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+};
+
+export default ProtectedRoute;

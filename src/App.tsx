@@ -1,35 +1,49 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Sidebar from "./components/sidebar-temp";
+import Dashboard from "./pages/DashboardTemp";
+import LoginTemp from "./pages/LoginTemp";
+import FranchiseTemp from "./pages/FranchisesTemp";
+import ProtectedRoute from "./components/ProtectedRoute";
 
-function App() {
-  const [count, setCount] = useState(0)
-
+const App: React.FC = () => {
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+    <BrowserRouter>
+      <Routes>
+        {/* Login */}
+        <Route path="/login" element={<LoginTemp />} />
 
-export default App
+        {/* Dashboard */}
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <div className="flex min-h-screen">
+                <Sidebar />
+                <div className="flex-1">
+                  <Dashboard />
+                </div>
+              </div>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Franchises */}
+        <Route
+  path="/franchises"
+  element={
+    <ProtectedRoute>
+      <div className="flex min-h-screen">
+        <Sidebar />
+        <div className="flex-1">
+          <FranchiseTemp />
+        </div>
+      </div>
+    </ProtectedRoute>
+  }
+/>
+      </Routes>
+    </BrowserRouter>
+  );
+};
+
+export default App;
