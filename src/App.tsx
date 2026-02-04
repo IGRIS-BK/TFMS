@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Sidebar from "./components/sidebar-temp";
 import Dashboard from "./pages/DashboardTemp";
@@ -46,4 +47,15 @@ const App: React.FC = () => {
   );
 };
 
+=======
+
+function App() {
+  return (
+    <div className="p-6">
+      Home Page
+    </div>
+  );
+}
+
+>>>>>>> 74a1761c8e5dedf3bd6edcdb854bafbd4f45f697
 export default App;
