@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { Search, Plus, User, MapPin, Phone, FileText } from "lucide-react";
+import DriversTable from "../components/drivers/DriversTable"
 
 // UI Components
 import { Button } from "../components/ui/button";
@@ -48,22 +49,6 @@ export default function Drivers() {
 
   return (
     <div className="min-h-screen flex bg-gray-50 dark:bg-gray-900">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white dark:bg-gray-800 shadow-md flex flex-col p-6 hidden md:flex">
-        <h2 className="text-2xl font-bold mb-8 text-gray-900 dark:text-white">Admin Panel</h2>
-        <nav className="flex flex-col gap-2">
-          <Button variant="ghost" className="justify-start" onClick={() => navigate("/")}>
-            Dashboard
-          </Button>
-          <Button variant="ghost" className="justify-start" onClick={() => navigate("/drivers")}>
-            Drivers
-          </Button>
-          <Button variant="ghost" className="justify-start" onClick={() => navigate("/franchise")}>
-            Franchise Record
-          </Button>
-        </nav>
-      </aside>
-
       {/* Main Content */}
       <main className="flex-1 p-6 md:p-10 space-y-8 overflow-auto">
         {/* Header */}
@@ -94,10 +79,7 @@ export default function Drivers() {
           <div className="text-center py-20 text-gray-500">Loading drivers...</div>
         ) : filteredDrivers.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-xl border border-dashed">
-            <p className="text-gray-500">No drivers found matching "{searchTerm}"</p>
-            <Button variant="link" onClick={() => setSearchTerm("")}>
-              Clear Search
-            </Button>
+             <DriversTable />            
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

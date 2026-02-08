@@ -1,15 +1,17 @@
-// src/App.tsx
-import { Routes, Route, Navigate } from 'react-router-dom'
-import LoginTemp from './pages/LoginTemp'
-import Dashboard from './pages/DashboardTemp'
-import { useEffect, useState } from 'react'
-import supabase from './lib/supabase'
+import { Routes, Route, Navigate } from "react-router-dom"
+import { useEffect, useState } from "react"
+import supabase from "./lib/supabase"
+
+import LoginTemp from "./pages/LoginTemp"
+import Dashboard from "./pages/DashboardTemp"
+import Drivers from "./pages/Drivers"
+import FranchiseTemp from "./pages/FranchiseTemp"
+import DashboardLayout from "./layouts/DashboardLayout"
 
 export default function App() {
   const [session, setSession] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 
-  // Check auth session on mount
   useEffect(() => {
     const init = async () => {
       const { data } = await supabase.auth.getSession()
@@ -28,19 +30,36 @@ export default function App() {
     }
   }, [])
 
-  if (loading) return <p>Loading...</p>
+  if (loading) return <p className="p-6">Loading...</p>
 
   return (
     <Routes>
+
+      {/* LOGIN */}
       <Route
         path="/login"
         element={session ? <Navigate to="/dashboard" /> : <LoginTemp />}
       />
+
+      {/* PROTECTED DASHBOARD AREA */}
+      {session && (
+        <Route element={<DashboardLayout />}>
+
+          <Route path="/dashboard" element={<Dashboard />} />
+
+          <Route path="/drivers" element={<Drivers />} />
+
+          <Route path="/franchises" element={<FranchiseTemp />} />
+
+        </Route>
+      )}
+
+      {/* FALLBACK */}
       <Route
-        path="/dashboard"
-        element={session ? <Dashboard /> : <Navigate to="/login" />}
+        path="*"
+        element={<Navigate to={session ? "/dashboard" : "/login"} />}
       />
-      <Route path="*" element={<Navigate to={session ? "/dashboard" : "/login"} />} />
+
     </Routes>
   )
 }
