@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "../lib/supabaseClient"; // Make sure path is correct
+import { supabase } from "../lib/supabaseClient";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +21,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // ---------- LOGIN HANDLER ----------
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -38,12 +37,10 @@ export default function LoginPage() {
       return
     }
 
-    // ✅ Successful login → redirect to dashboard
     navigate('/dashboard')
     setLoading(false)
   }
 
-  // ---------- GOOGLE LOGIN ----------
   const handleGoogleLogin = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -52,7 +49,6 @@ export default function LoginPage() {
     if (error) setError(error.message);
   };
 
-  // ---------- SIGN UP HANDLER ----------
   const handleSignUp = async () => {
     if (!email || !password) {
       alert("Please enter email and password to sign up.");
@@ -79,84 +75,116 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 w-full flex items-center justify-center bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 px-4 py-12">
-  <Card className="w-full max-w-md shadow-2xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg">
-    <CardHeader>
-      <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
-      <CardDescription className="text-gray-500 dark:text-gray-400">
-        Sign in to your account
-      </CardDescription>
-    </CardHeader>
+    <div className="fixed inset-0 flex items-center justify-center bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 px-4">
+
+      <Card className="w-full max-w-md bg-white/95 backdrop-blur-xl shadow-2xl border border-white/20 rounded-2xl">
+
+        {/* HEADER */}
+        <CardHeader className="text-center pb-2">
+          <CardTitle className="text-2xl font-bold text-gray-900">
+            Welcome Back
+          </CardTitle>
+          <CardDescription className="text-gray-500">
+            Sign in to your account
+          </CardDescription>
+        </CardHeader>
 
         <form onSubmit={handleLogin}>
-          <CardContent className="flex flex-col gap-4">
-            {/* Email Input */}
+          <CardContent className="flex flex-col gap-5">
+
+            {/* EMAIL */}
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-gray-700">Email</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder="tester@gmail.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                className="bg-gray-100 border-gray-200 focus:ring-2 focus:ring-blue-500 rounded-lg"
               />
             </div>
 
-            {/* Password Input */}
+            {/* PASSWORD */}
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" className="text-gray-700">Password</Label>
                 <button
                   type="button"
-                  className="text-sm text-blue-500 underline hover:text-blue-600"
+                  className="text-xs text-blue-600 hover:underline"
                   onClick={() => alert("Forgot password flow can be implemented")}
                 >
                   Forgot password?
                 </button>
               </div>
+
               <Input
                 id="password"
                 type="password"
-                placeholder="********"
+                placeholder="••••••••"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                className="bg-gray-100 border-gray-200 focus:ring-2 focus:ring-blue-500 rounded-lg"
               />
             </div>
 
-            {/* Error Message */}
-            {error && <p className="text-red-500 text-sm">{error}</p>}
+            {/* ERROR */}
+            {error && (
+              <p className="text-red-600 text-sm bg-red-50 px-3 py-2 rounded">
+                {error}
+              </p>
+            )}
+
           </CardContent>
 
+          {/* FOOTER */}
           <CardFooter className="flex flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={loading}>
+
+            {/* SIGN IN */}
+            <Button
+              type="submit"
+              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold rounded-lg shadow-md hover:opacity-90"
+              disabled={loading}
+            >
               {loading ? "Signing in..." : "Sign In"}
             </Button>
 
+            {/* GOOGLE */}
             <Button
               type="button"
               variant="outline"
-              className="w-full text-gray-900 dark:text-white border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
+              className="w-full flex gap-2 justify-center border-gray-300 hover:bg-gray-50"
               onClick={handleGoogleLogin}
             >
+              <img
+                src="https://www.svgrepo.com/show/475656/google-color.svg"
+                className="h-5 w-5"
+              />
               Sign in with Google
             </Button>
+
           </CardFooter>
         </form>
 
-        {/* Signup Link */}
-        <div className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
+        {/* SIGN UP */}
+        <div className="p-4 text-center text-sm text-gray-500">
           Don’t have an account?{" "}
           <button
             type="button"
             onClick={handleSignUp}
-            className="text-blue-500 hover:underline"
+            className="text-blue-600 font-medium hover:underline"
           >
             Sign Up
           </button>
         </div>
+
       </Card>
+
+      {/* Glow Decoration */}
+      <div className="absolute bottom-10 right-10 w-6 h-6 bg-white/40 blur-xl rounded-full"></div>
+
     </div>
   );
 }
