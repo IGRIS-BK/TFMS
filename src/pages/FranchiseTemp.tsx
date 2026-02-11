@@ -3,59 +3,123 @@ import supabase from "../lib/supabase"
 import FranchiseTable from "../components/FranchiseTable"
 import FranchiseFormModal from "../components/FranchiseFormModal"
 
+type Driver = {
+  id: string
+  first_name: string
+  last_name: string
+  make: string | null
+  model: string | null
+  units: string | null
+}
+
+type FranchiseRow = {
+  id?: string
+  franchise_no?: string
+  status?: string
+  driver_id?: string
+  drivers?: Driver[]
+}
+
 export default function Franchise() {
-  const [franchises, setFranchises] = useState<any[]>([])
-  const [selected, setSelected] = useState<any | null>(null)
+  const [franchises, setFranchises] = useState<FranchiseRow[]>([])
+  const [drivers, setDrivers] = useState<Driver[]>([])
+  const [selected, setSelected] = useState<FranchiseRow | null>(null)
   const [open, setOpen] = useState(false)
 
+  // Load franchises WITH driver join
   async function loadFranchises() {
-    const { data, error } = await supabase.from("franchises").select("*")
+    const { data, error } = await supabase
+      .from("franchise")
+      .select(`
+        id,
+        franchise_no,
+        status,
+        driver_id,
+        drivers (
+          id,
+          first_name,
+          last_name,
+          make,
+          model,
+          units
+        )
+      `)
 
     if (error) {
       console.error("Load error:", error)
       return
     }
 
-    setFranchises(data || [])
+    setFranchises(data ?? [])
   }
 
+  // Load drivers for dropdown
   useEffect(() => {
+    async function loadDrivers() {
+      const { data, error } = await supabase
+        .from("drivers")
+        .select("id, first_name, last_name, make, model, units")
+        .order("last_name")
+
+      if (error) {
+        console.error("Driver load error:", error)
+        return
+      }
+
+      setDrivers(data ?? [])
+    }
+
+    loadDrivers()
     loadFranchises()
   }, [])
 
-  function handleEdit(row: any) {
+  function handleEdit(row: FranchiseRow) {
     setSelected(row)
     setOpen(true)
   }
 
-  async function handleDelete(id: number) {
-    if (!confirm("Delete this franchise?")) return
+  async function handleDelete(id: string) {
+  if (!id) return
+  if (!confirm("Delete this franchise?")) return
 
-    const { error } = await supabase.from("franchises").delete().eq("id", id)
+  const { error } = await supabase.from("franchise").delete().eq("id", id)
 
-    if (error) {
-      alert("Delete failed")
-      console.error(error)
+  if (error) {
+    alert("Delete failed")
+    console.error(error)
+    return
+  }
+
+  loadFranchises()
+}
+
+  async function handleSave(updated: FranchiseRow) {
+    if (!updated.driver_id) {
+      alert("You must select a driver")
       return
     }
 
-    loadFranchises()
-  }
-
-  async function handleSave(updated: any) {
     let error
 
     if (updated.id) {
       const res = await supabase
-        .from("franchises")
-        .update(updated)
+        .from("franchise")
+        .update({
+          franchise_no: updated.franchise_no,
+          status: updated.status,
+          driver_id: updated.driver_id
+        })
         .eq("id", updated.id)
 
       error = res.error
     } else {
       const res = await supabase
-        .from("franchises")
-        .insert(updated)
+        .from("franchise")
+        .insert({
+          franchise_no: updated.franchise_no,
+          status: updated.status,
+          driver_id: updated.driver_id
+        })
 
       error = res.error
     }
@@ -74,7 +138,6 @@ export default function Franchise() {
   return (
     <div className="p-6 space-y-4">
 
-      {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Franchise Directory</h1>
@@ -94,17 +157,16 @@ export default function Franchise() {
         </button>
       </div>
 
-      {/* TABLE */}
       <FranchiseTable
         franchises={franchises}
         onEdit={handleEdit}
         onDelete={handleDelete}
       />
 
-      {/* MODAL */}
       {open && (
         <FranchiseFormModal
           data={selected}
+          drivers={drivers}
           onClose={() => setOpen(false)}
           onSave={handleSave}
         />

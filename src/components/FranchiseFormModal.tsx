@@ -1,36 +1,40 @@
 import { useState, useEffect } from "react"
 
-export default function FranchiseFormModal({ data, onClose, onSave }: any) {
+type Driver = {
+  id: string
+  first_name: string
+  last_name: string
+  unit_no?: string
+}
+
+export default function FranchiseFormModal({ data, drivers, onClose, onSave }: any) {
   const [form, setForm] = useState({
     franchise_no: "",
-    last_name: "",
-    first_name: "",
-    middle_name: "",
-    zone: "",
-    barangay: "",
-    city_province: "",
-    unit: "",
-    make: "",
-    model: "",
-    chassis_no: "",
-    plate_no: "",
+    status: "ACTIVE",
+    driver_id: ""
   })
 
   useEffect(() => {
-    if (data) setForm(data)
+    if (data) {
+      setForm({
+        franchise_no: data.franchise_no || "",
+        status: data.status || "ACTIVE",
+        driver_id: data.driver_id || ""
+      })
+    }
   }, [data])
 
-  function handleChange(e: any) {
+  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     setForm({ ...form, [e.target.name]: e.target.value })
   }
 
   const inputClass =
-    "w-full bg-blue-50 border border-blue-300 px-2 h-8 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+    "w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
 
   return (
     <div className="fixed inset-0 bg-black/40 flex justify-center items-center p-3">
 
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-xl overflow-hidden">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden">
 
         {/* Header */}
         <div className="flex justify-between items-center px-4 py-3 border-b">
@@ -49,11 +53,11 @@ export default function FranchiseFormModal({ data, onClose, onSave }: any) {
         </div>
 
         {/* Body */}
-        <div className="p-4 space-y-5">
+        <div className="p-4 space-y-4">
 
-          {/* Franchise */}
+          {/* Franchise Number */}
           <div>
-            <h3 className="text-sm font-semibold mb-2">Franchise</h3>
+            <label className="text-sm font-semibold">Franchise No.</label>
             <input
               name="franchise_no"
               value={form.franchise_no}
@@ -63,39 +67,40 @@ export default function FranchiseFormModal({ data, onClose, onSave }: any) {
             />
           </div>
 
-          {/* Owner */}
+          {/* Driver Select */}
           <div>
-            <h3 className="text-sm font-semibold mb-2">Owner</h3>
+            <label className="text-sm font-semibold">Assign Driver</label>
 
-            <div className="grid grid-cols-3 gap-2">
-              <input name="last_name" value={form.last_name} onChange={handleChange} placeholder="Last Name" className={inputClass} />
-              <input name="first_name" value={form.first_name} onChange={handleChange} placeholder="First Name" className={inputClass} />
-              <input name="middle_name" value={form.middle_name} onChange={handleChange} placeholder="Middle Name" className={inputClass} />
-            </div>
+            <select
+              name="driver_id"
+              value={form.driver_id}
+              onChange={handleChange}
+              className={inputClass}
+            >
+              <option value="">Select Driver</option>
+
+              {drivers?.map((driver: Driver) => (
+                <option key={driver.id} value={driver.id}>
+                  {driver.first_name} {driver.last_name} — Unit {driver.unit_no || "N/A"}
+                </option>
+              ))}
+            </select>
           </div>
 
-          {/* Location */}
+          {/* Status */}
           <div>
-            <h3 className="text-sm font-semibold mb-2">Location</h3>
+            <label className="text-sm font-semibold">Status</label>
 
-            <div className="grid grid-cols-2 gap-2">
-              <input name="zone" value={form.zone} onChange={handleChange} placeholder="Zone" className={inputClass} />
-              <input name="barangay" value={form.barangay} onChange={handleChange} placeholder="Barangay" className={inputClass} />
-              <input name="city_province" value={form.city_province} onChange={handleChange} placeholder="City / Province" className={`${inputClass} col-span-2`} />
-            </div>
-          </div>
-
-          {/* Vehicle */}
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Vehicle</h3>
-
-            <div className="grid grid-cols-2 gap-2">
-              <input name="unit" value={form.unit} onChange={handleChange} placeholder="Unit" className={inputClass} />
-              <input name="make" value={form.make} onChange={handleChange} placeholder="Make" className={inputClass} />
-              <input name="model" value={form.model} onChange={handleChange} placeholder="Model" className={inputClass} />
-              <input name="plate_no" value={form.plate_no} onChange={handleChange} placeholder="Plate No." className={inputClass} />
-              <input name="chassis_no" value={form.chassis_no} onChange={handleChange} placeholder="Chassis No." className={`${inputClass} col-span-2`} />
-            </div>
+            <select
+              name="status"
+              value={form.status}
+              onChange={handleChange}
+              className={inputClass}
+            >
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="INACTIVE">INACTIVE</option>
+              <option value="SUSPENDED">SUSPENDED</option>
+            </select>
           </div>
 
         </div>
@@ -106,7 +111,10 @@ export default function FranchiseFormModal({ data, onClose, onSave }: any) {
             Cancel
           </button>
 
-          <button onClick={() => onSave(form)} className="px-4 py-1.5 text-sm rounded bg-blue-600 text-white font-medium hover:bg-blue-700">
+          <button
+            onClick={() => onSave(form)}
+            className="px-4 py-1.5 text-sm rounded bg-blue-600 text-white font-medium hover:bg-blue-700"
+          >
             Save
           </button>
         </div>

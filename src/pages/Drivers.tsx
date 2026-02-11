@@ -1,71 +1,39 @@
-import { useEffect, useState } from "react"
-import { supabase } from "../lib/supabaseClient"
+import { useState } from "react"
 import { Search, Plus } from "lucide-react"
 import DriversTable from "../components/drivers/DriversTable"
 import AddDriverModal from "../components/AddDriverModal"
+import { useQuery } from "@tanstack/react-query"
+import { drivers as driverslist } from "@/lib/statement"
 
 import { Button } from "../components/ui/button"
 import { Input } from "../components/ui/input"
 
-type Rider = {
-  id: number
-  full_name?: string
-  license_no?: string
-  address?: string
-  contact_no?: string
-  created_at?: string
-}
-
 export default function Drivers() {
-  const [drivers, setDrivers] = useState<Rider[]>([])
-  const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [open, setOpen] = useState(false)
   const [editingDriver, setEditingDriver] = useState<any | null>(null)
 
-  useEffect(() => {
-    loadDrivers()
-  }, [])
+  // ✅ Fetch drivers
+  const { data = [], isFetching } = useQuery({
+    queryFn: driverslist,
+    queryKey: ["drivers"]
+  })
 
-  async function loadDrivers() {
-    setLoading(true)
-
-    const { data, error } = await supabase
-      .from("drivers")
-      .select("*")
-
-    if (!error && data) setDrivers(data)
-    setLoading(false)
-  }
-
-  // ✅ EDIT DRIVER
+  // ✅ Handle Edit
   function handleEdit(driver: any) {
     setEditingDriver(driver)
     setOpen(true)
   }
 
-  // ✅ DELETE DRIVER
-  async function handleDelete(id: number) {
-    const confirmDelete = confirm("Delete this driver?")
-    if (!confirmDelete) return
+  // ✅ Filter Search
+  const filteredDrivers = data.filter((driver: any) => {
+    const fullName = `${driver.first_name || ""} ${driver.last_name || ""}`.toLowerCase()
 
-    const { error } = await supabase
-      .from("drivers")
-      .delete()
-      .eq("id", id)
-
-    if (!error) {
-      loadDrivers()
-    } else {
-      alert("Delete failed")
-      console.error(error)
-    }
-  }
-
-  const filteredDrivers = drivers.filter((driver) =>
-    (driver.full_name ?? "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (driver.license_no ?? "").toLowerCase().includes(searchTerm.toLowerCase())
-  )
+    return (
+      fullName.includes(searchTerm.toLowerCase()) ||
+      driver.license_no?.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  })
 
   return (
     <div className="min-h-screen bg-gray-50 p-6 md:p-10 space-y-6">
@@ -79,9 +47,9 @@ export default function Drivers() {
           </p>
         </div>
 
-        <Button 
+        <Button
           onClick={() => {
-            setEditingDriver(null)
+            setEditingDriver(null) // reset when adding
             setOpen(true)
           }}
           className="shadow-lg"
@@ -103,8 +71,10 @@ export default function Drivers() {
       </div>
 
       {/* TABLE */}
-      {loading ? (
-        <div className="text-center py-20 text-gray-500">Loading drivers...</div>
+      {isFetching ? (
+        <div className="text-center py-20 text-gray-500">
+          Loading drivers...
+        </div>
       ) : filteredDrivers.length === 0 ? (
         <div className="text-center py-20 text-gray-400">
           No drivers found.
@@ -112,10 +82,8 @@ export default function Drivers() {
       ) : (
         <div className="bg-white rounded-xl border p-4 shadow-sm">
           <DriversTable
-            drivers={filteredDrivers}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
+                drivers={filteredDrivers}
+                onEdit={handleEdit} index={0}          />
         </div>
       )}
 
@@ -123,7 +91,6 @@ export default function Drivers() {
       <AddDriverModal
         open={open}
         setOpen={setOpen}
-        onAdded={loadDrivers}
         editingDriver={editingDriver}
       />
     </div>

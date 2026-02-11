@@ -5,7 +5,7 @@ export default function FranchiseTable({
 }: {
   franchises: any[]
   onEdit: (franchise: any) => void
-  onDelete: (id: number) => void
+  onDelete: (id: string) => void
 }) {
   return (
     <div className="overflow-x-auto border rounded-lg shadow bg-white">
