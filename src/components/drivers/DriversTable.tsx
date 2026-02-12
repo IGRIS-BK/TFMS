@@ -2,21 +2,22 @@ import Driver from "../item/Driver"
 
 type Props = {
   drivers: any[]
-  index: number
   onEdit: (driver: any) => void
 }
 
 export default function DriversTable({ drivers, onEdit }: Props) {
 
-  const expandedDrivers = drivers.flatMap(driver => {
-    const count = Number(driver.driver_applications?.unit_count || 1)
+  // Expand rows safely even if applications don't exist
+  const expandedDrivers = drivers.map((driver) => {
+  const unitCount =
+    Number(driver?.driver_applications?.[0]?.unit_count) || 1
 
-    return Array.from({ length: count }).map((_, index) => ({
-      ...driver,
-      unit_number: index + 1,
-      unique_row_id: `${driver.id}-${index + 1}`
-    }))
-  })
+  return {
+    ...driver,
+    unit_count: unitCount,
+    unique_row_id: driver.id
+  }
+})
 
 
   return (
@@ -27,8 +28,8 @@ export default function DriversTable({ drivers, onEdit }: Props) {
 
           {/* HEADER ROW 1 */}
           <tr>
-            <th rowSpan={2} className="border px-3 py-3 whitespace-nowrap">No.</th>
-            <th rowSpan={2} className="border px-3 py-3 whitespace-nowrap">Date Applied</th>
+            <th rowSpan={2} className="border px-3 py-3">No.</th>
+            <th rowSpan={2} className="border px-3 py-3">Date Applied</th>
 
             <th colSpan={2} className="border px-3 py-2 text-center">Status</th>
             <th colSpan={3} className="border px-3 py-3 text-center">Name</th>
@@ -36,19 +37,18 @@ export default function DriversTable({ drivers, onEdit }: Props) {
             <th colSpan={6} className="border px-3 py-3 text-center">Motor</th>
 
             <th colSpan={2} className="border px-3 py-3 text-center">Unit</th>
-
             <th colSpan={2} className="border px-3 py-3 text-center">Occupation</th>
-            <th colSpan={3} className="border px-3 py-3 text-center">Type of Ownership</th>
+            <th colSpan={3} className="border px-3 py-3 text-center">Ownership</th>
 
-            <th rowSpan={2} className="border px-3 py-3 text-center whitespace-nowrap w-[140px]">
+            <th rowSpan={2} className="border px-3 py-3 text-center w-[140px]">
               Actions
             </th>
           </tr>
 
           {/* HEADER ROW 2 */}
           <tr>
-            <th className="border text-xs text-center py-1">New</th>
-            <th className="border text-xs text-center py-1">Renew</th>
+            <th className="border text-xs py-1 text-center">New</th>
+            <th className="border text-xs py-1 text-center">Renew</th>
 
             <th className="border text-xs py-1">Last</th>
             <th className="border text-xs py-1">First</th>
@@ -66,24 +66,23 @@ export default function DriversTable({ drivers, onEdit }: Props) {
             <th className="border text-xs py-1">Plate No.</th>
             <th className="border text-xs py-1">SC No.</th>
 
-            <th className="border text-xs text-center py-1">1</th>
-            <th className="border text-xs text-center py-1">2</th>
+            <th className="border text-xs py-1 text-center">1</th>
+            <th className="border text-xs py-1 text-center">2</th>
 
-            <th className="border text-xs py-1">Tric. Operator</th>
-            <th className="border text-xs py-1">Tric. Driver</th>
+            <th className="border text-xs py-1">Operator</th>
+            <th className="border text-xs py-1">Driver</th>
 
-            <th className="border text-xs text-center py-1">Single</th>
-            <th className="border text-xs text-center py-1">Partnership</th>
-            <th className="border text-xs text-center py-1">Cooperative</th>
+            <th className="border text-xs py-1 text-center">Single</th>
+            <th className="border text-xs py-1 text-center">Partnership</th>
+            <th className="border text-xs py-1 text-center">Cooperative</th>
           </tr>
         </thead>
 
         <tbody>
-
           {/* EMPTY STATE */}
           {expandedDrivers.length === 0 && (
             <tr>
-              <td colSpan={26} className="text-center text-gray-400">
+              <td colSpan={26} className="text-center text-gray-400 py-6">
                 No drivers found.
               </td>
             </tr>
@@ -91,17 +90,15 @@ export default function DriversTable({ drivers, onEdit }: Props) {
 
           {/* DRIVER ROWS */}
           {expandedDrivers.map((driver, index) => (
-            <Driver 
+            <Driver
               key={driver.unique_row_id}
-              driver={driver} 
+              driver={driver}
               index={index}
               onEdit={onEdit}
             />
           ))}
-
         </tbody>
       </table>
-
     </div>
   )
 }

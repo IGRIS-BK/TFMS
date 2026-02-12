@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { Search, Plus } from "lucide-react"
 import DriversTable from "../components/drivers/DriversTable"
 import AddDriverModal from "../components/AddDriverModal"
@@ -13,27 +13,36 @@ export default function Drivers() {
   const [open, setOpen] = useState(false)
   const [editingDriver, setEditingDriver] = useState<any | null>(null)
 
-  // ✅ Fetch drivers
-  const { data = [], isFetching } = useQuery({
-    queryFn: driverslist,
-    queryKey: ["drivers"]
+  // Fetch drivers safely
+  const {
+    data: drivers = [],
+    isFetching,
+    error
+  } = useQuery({
+    queryKey: ["drivers"],
+    queryFn: driverslist
   })
 
-  // ✅ Handle Edit
+  // Handle edit
   function handleEdit(driver: any) {
     setEditingDriver(driver)
     setOpen(true)
   }
 
-  // ✅ Filter Search
-  const filteredDrivers = data.filter((driver: any) => {
-    const fullName = `${driver.first_name || ""} ${driver.last_name || ""}`.toLowerCase()
+  // Filter drivers safely
+  const filteredDrivers = useMemo(() => {
+    if (!drivers?.length) return []
 
-    return (
-      fullName.includes(searchTerm.toLowerCase()) ||
-      driver.license_no?.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-  })
+    return drivers.filter((driver: any) => {
+      const fullName = `${driver.first_name || ""} ${driver.last_name || ""}`.toLowerCase()
+      const license = (driver.license_no || "").toLowerCase()
+
+      return (
+        fullName.includes(searchTerm.toLowerCase()) ||
+        license.includes(searchTerm.toLowerCase())
+      )
+    })
+  }, [drivers, searchTerm])
 
   return (
     <div className="min-h-screen bg-gray-50 p-6 md:p-10 space-y-6">
@@ -41,7 +50,9 @@ export default function Drivers() {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Drivers Directory</h1>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Drivers Directory
+          </h1>
           <p className="text-gray-500 mt-1">
             View and manage all registered tricycle drivers.
           </p>
@@ -49,7 +60,7 @@ export default function Drivers() {
 
         <Button
           onClick={() => {
-            setEditingDriver(null) // reset when adding
+            setEditingDriver(null)
             setOpen(true)
           }}
           className="shadow-lg"
@@ -70,7 +81,14 @@ export default function Drivers() {
         />
       </div>
 
-      {/* TABLE */}
+      {/* ERROR STATE */}
+      {error && (
+        <div className="text-center py-20 text-red-500">
+          Failed to load drivers. Check console.
+        </div>
+      )}
+
+      {/* LOADING */}
       {isFetching ? (
         <div className="text-center py-20 text-gray-500">
           Loading drivers...
@@ -82,8 +100,9 @@ export default function Drivers() {
       ) : (
         <div className="bg-white rounded-xl border p-4 shadow-sm">
           <DriversTable
-                drivers={filteredDrivers}
-                onEdit={handleEdit} index={0}          />
+            drivers={filteredDrivers}
+            onEdit={handleEdit}
+          />
         </div>
       )}
 
