@@ -3,37 +3,38 @@ import supabase from "./supabase"
 export const drivers = async () => {
   const { data, error } = await supabase
     .from("drivers")
-    .select(`
-      id,
-      no,
-      first_name,
-      middle_initial,
-      last_name,
-      occupation,
+.select(`
+  id,
+  no,
+  first_name,
+  middle_initial,
+  last_name,
+  occupation,
 
-      driver_addresses!left (
-        zone,
-        barangay,
-        municipal,
-        province
-      ),
+  driver_addresses:driver_addresses_driver_id_fkey!left (
+    zone,
+    barangay,
+    municipal,
+    province
+  ),
 
-      driver_applications!left (
-        status,
-        ownership,
-        unit_count,
-        sc_no,
-        date_applied
-      ),
+  driver_applications!left (
+    status,
+    ownership,
+    unit_count,
+    sc_no,
+    date_applied
+  ),
 
-      driver_vehicles!left (
-        make,
-        model,
-        motor_no,
-        chassis_no,
-        plate_no
-      )
-    `)
+  driver_vehicles!left (
+    make,
+    model,
+    motor_no,
+    chassis_no,
+    plate_no
+  )
+`)
+
 
   if (error) {
     console.error("SUPABASE FETCH ERROR:", error)

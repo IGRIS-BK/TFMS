@@ -1,121 +1,138 @@
-import { memo, useState } from "react"
-import Modal from "../ui/Modal"
-import { deleteDriver } from "@/lib/statement"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { memo, useState } from "react";
+import Modal from "../ui/Modal";
+import { deleteDriver } from "@/lib/statement";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 type Props = {
-  driver: any
-  index: number
-  onEdit: (driver: any) => void
-}
+  driver: any;
+  index: number;
+  onView: (driver: any) => void;
+};
 
-const Driver = ({ driver, index, onEdit }: Props) => {
-  const [onOpen, setOnOpen] = useState(false)
-  const queryClient = useQueryClient()
+const Driver = ({ driver, index, onView }: Props) => {
+  const [onOpen, setOnOpen] = useState(false);
+  const queryClient = useQueryClient();
 
-  // Supabase joined rows return arrays — safely extract first row
-  const address = driver?.driver_addresses?.[0] ?? null
-  const application = driver?.driver_applications?.[0] ?? null
-  const vehicle = driver?.driver_vehicles?.[0] ?? null
+  const address = driver?.driver_addresses ?? {};
+  const application = driver?.driver_applications?.[0] ?? {};
+  const vehicle = driver?.driver_vehicles?.[0] ?? {};
+
+  console.log("DRIVER OBJECT:", driver);
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: () => deleteDriver(driver.id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["drivers"] })
-      setOnOpen(false)
-      toast.success("Driver deleted")
+      await queryClient.invalidateQueries({ queryKey: ["drivers"] });
+      setOnOpen(false);
+      toast.success("Driver deleted");
     },
-    onError: () => toast.error("Delete failed")
-  })
+    onError: () => toast.error("Delete failed"),
+  });
 
   return (
     <>
-      <tr className="hover:bg-gray-50">
-
-        {/* NO */}
+      <tr className="hover:bg-gray-50 text-sm">
+        {/* No */}
         <td className="border px-2 py-2 whitespace-nowrap">
           {driver?.no ?? index + 1}
         </td>
 
-        {/* DATE APPLIED */}
+        {/* Date Applied */}
         <td className="border px-2 py-2 whitespace-nowrap">
           {application?.date_applied
             ? new Date(application.date_applied).toLocaleDateString()
             : "-"}
         </td>
 
-        {/* STATUS */}
-        <td className="border text-center">
-          <input type="checkbox" checked={application?.status === "New"} readOnly />
+        {/* Status */}
+        <td className="border px-2 py-2 text-center">
+          {application?.status?.toLowerCase() === "new" ? "✔" : ""}
+        </td>
+        <td className="border px-2 py-2 text-center">
+          {application?.status?.toLowerCase() === "renew" ? "✔" : ""}
         </td>
 
-        <td className="border text-center">
-          <input type="checkbox" checked={application?.status === "Renew"} readOnly />
+        {/* Name */}
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {driver?.last_name || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {driver?.first_name || "-"}
+        </td>
+        <td className="border px-2 py-2 text-center">
+          {driver?.middle_initial ?? ""}
         </td>
 
-        {/* NAME */}
-        <td className="border px-2 whitespace-nowrap">{driver?.last_name || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{driver?.first_name || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{driver?.middle_initial || "-"}</td>
+        {/* Address */}
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {address?.zone || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {address?.barangay || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {address?.municipal || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {address?.province || "-"}
+        </td>
 
-        {/* ADDRESS */}
-        <td className="border px-2 whitespace-nowrap">{address?.zone || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{address?.barangay || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{address?.municipal || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{address?.province || "-"}</td>
-
-        {/* VEHICLE */}
-        <td className="border px-2 whitespace-nowrap">{vehicle?.make || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{vehicle?.model || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{vehicle?.motor_no || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{vehicle?.chassis_no || "-"}</td>
-        <td className="border px-2 whitespace-nowrap">{vehicle?.plate_no || "-"}</td>
-
-        {/* SC NO */}
-        <td className="border px-2 whitespace-nowrap">
+        {/* Motor */}
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {vehicle?.make || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {vehicle?.model || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {vehicle?.motor_no || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {vehicle?.chassis_no || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {vehicle?.plate_no || "-"}
+        </td>
+        <td className="border px-2 py-2 whitespace-nowrap">
           {application?.sc_no || "-"}
         </td>
 
-        
-        {/* UNIT COUNT */}
-<td className="border text-center">
-  <input type="checkbox" checked={Number(application?.unit_count) >= 1} readOnly />
-</td>
-
-<td className="border text-center">
-  <input type="checkbox" checked={Number(application?.unit_count) >= 2} readOnly />
-</td>
-
-        {/* OCCUPATION */}
-        <td className="border text-center">
-          <input type="checkbox" checked={driver?.occupation === "Tric. Operator"} readOnly />
+        {/* Unit */}
+        <td className="border px-2 py-2 text-center">
+          {application?.unit_count === 1 ? "✔" : ""}
+        </td>
+        <td className="border px-2 py-2 text-center">
+          {application?.unit_count === 2 ? "✔" : ""}
         </td>
 
-        <td className="border text-center">
-          <input type="checkbox" checked={driver?.occupation === "Tric. Driver"} readOnly />
+        {/* Occupation */}
+        <td className="border px-2 py-2 text-center">
+          {driver?.occupation?.toLowerCase().includes("operator") ? "✔" : ""}
         </td>
 
-        {/* OWNERSHIP */}
-        <td className="border text-center">
-          <input type="checkbox" checked={application?.ownership === "Single"} readOnly />
+        <td className="border px-2 py-2 text-center">
+          {driver?.occupation?.toLowerCase().includes("driver") ? "✔" : ""}
         </td>
 
-        <td className="border text-center">
-          <input type="checkbox" checked={application?.ownership === "Partnership"} readOnly />
+        {/* Ownership */}
+        <td className="border px-2 py-2 text-center">
+          {application?.ownership?.toLowerCase() === "single" ? "✔" : ""}
+        </td>
+        <td className="border px-2 py-2 text-center">
+          {application?.ownership?.toLowerCase() === "partnership" ? "✔" : ""}
+        </td>
+        <td className="border px-2 py-2 text-center">
+          {application?.ownership?.toLowerCase() === "cooperative" ? "✔" : ""}
         </td>
 
-        <td className="border text-center">
-          <input type="checkbox" checked={application?.ownership === "Cooperative"} readOnly />
-        </td>
-
-        {/* ACTIONS */}
+        {/* Actions */}
         <td className="border px-2 py-2 text-center space-x-2">
           <button
-            onClick={() => onEdit(driver)}
-            className="px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
+            onClick={() => onView(driver)}
+            className="px-2 py-1 text-xs bg-gray-600 text-white rounded hover:bg-gray-700"
           >
-            Edit
+            View
           </button>
 
           <button
@@ -125,7 +142,6 @@ const Driver = ({ driver, index, onEdit }: Props) => {
             Delete
           </button>
         </td>
-
       </tr>
 
       {/* DELETE MODAL */}
@@ -134,20 +150,26 @@ const Driver = ({ driver, index, onEdit }: Props) => {
         setonOpen={() => !isPending && setOnOpen(false)}
         title="This action cannot be undone. This will permanently delete this driver."
       >
-        <div className="space-y-3">
-          <p>Delete <strong>{driver?.last_name || "this driver"}</strong>?</p>
+        <div className="flex justify-end gap-3 pt-6">
+          <button
+            onClick={() => setOnOpen(false)}
+            className="px-4 py-2 text-sm border rounded hover:bg-gray-100"
+            disabled={isPending}
+          >
+            Cancel
+          </button>
 
           <button
-            disabled={isPending}
             onClick={() => mutateAsync()}
-            className="px-3 py-1 bg-red-600 text-white rounded"
+            className="px-4 py-2 text-sm bg-red-600 text-white rounded hover:bg-red-700"
+            disabled={isPending}
           >
-            {isPending ? "Deleting..." : "Confirm Delete"}
+            {isPending ? "Deleting..." : "Delete"}
           </button>
         </div>
       </Modal>
     </>
-  )
-}
+  );
+};
 
-export default memo(Driver)
+export default memo(Driver);

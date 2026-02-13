@@ -1,52 +1,50 @@
-import { useState, useMemo } from "react"
-import { Search, Plus } from "lucide-react"
-import DriversTable from "../components/drivers/DriversTable"
-import AddDriverModal from "../components/AddDriverModal"
-import { useQuery } from "@tanstack/react-query"
-import { drivers as driverslist } from "@/lib/statement"
+import { useState, useMemo } from "react";
+import { Search, Plus } from "lucide-react";
+import DriversTable from "../components/drivers/DriversTable";
+import AddDriverModal from "../components/AddDriverModal";
+import { useQuery } from "@tanstack/react-query";
+import { drivers as driverslist } from "@/lib/statement";
+import Modal from "@/components/ui/Modal";
 
-import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 
 export default function Drivers() {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [open, setOpen] = useState(false)
-  const [editingDriver, setEditingDriver] = useState<any | null>(null)
+  const [searchTerm, setSearchTerm] = useState("");
+  const [open, setOpen] = useState(false);
+  const [editingDriver, setEditingDriver] = useState<any | null>(null);
+  const [viewDriver, setViewDriver] = useState<any | null>(null);
 
-  // Fetch drivers safely
   const {
     data: drivers = [],
     isFetching,
-    error
+    error,
   } = useQuery({
     queryKey: ["drivers"],
-    queryFn: driverslist
-  })
+    queryFn: driverslist,
+  });
 
-  // Handle edit
-  function handleEdit(driver: any) {
-    setEditingDriver(driver)
-    setOpen(true)
+  function handleView(driver: any) {
+    setViewDriver(driver);
   }
 
-  // Filter drivers safely
   const filteredDrivers = useMemo(() => {
-    if (!drivers?.length) return []
+    if (!drivers?.length) return [];
 
     return drivers.filter((driver: any) => {
-      const fullName = `${driver.first_name || ""} ${driver.last_name || ""}`.toLowerCase()
-      const license = (driver.license_no || "").toLowerCase()
+      const fullName =
+        `${driver.first_name || ""} ${driver.last_name || ""}`.toLowerCase();
+      const license = (driver.license_no || "").toLowerCase();
 
       return (
         fullName.includes(searchTerm.toLowerCase()) ||
         license.includes(searchTerm.toLowerCase())
-      )
-    })
-  }, [drivers, searchTerm])
+      );
+    });
+  }, [drivers, searchTerm]);
 
   return (
     <div className="min-h-screen bg-gray-50 p-6 md:p-10 space-y-6">
-
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5">
         <div>
@@ -60,8 +58,8 @@ export default function Drivers() {
 
         <Button
           onClick={() => {
-            setEditingDriver(null)
-            setOpen(true)
+            setEditingDriver(null);
+            setOpen(true);
           }}
           className="shadow-lg"
         >
@@ -81,14 +79,14 @@ export default function Drivers() {
         />
       </div>
 
-      {/* ERROR STATE */}
+      {/* ERROR */}
       {error && (
         <div className="text-center py-20 text-red-500">
-          Failed to load drivers. Check console.
+          Failed to load drivers.
         </div>
       )}
 
-      {/* LOADING */}
+      {/* LOADING / TABLE */}
       {isFetching ? (
         <div className="text-center py-20 text-gray-500">
           Loading drivers...
@@ -101,17 +99,150 @@ export default function Drivers() {
         <div className="bg-white rounded-xl border p-4 shadow-sm">
           <DriversTable
             drivers={filteredDrivers}
-            onEdit={handleEdit}
+            onView={handleView}
           />
         </div>
       )}
 
-      {/* MODAL */}
+      {/* VIEW MODAL */}
+      <Modal
+        isopen={!!viewDriver}
+        setonOpen={() => setViewDriver(null)}
+      >
+        {viewDriver && (
+          <div className="rounded-2xl overflow-hidden">
+            {/* HEADER */}
+            <div className="bg-gradient-to-r from-blue-900 to-blue-700 text-white px-6 py-4 flex justify-between items-center">
+              <h2 className="text-xl font-semibold">Driver Details</h2>
+
+              <button
+                onClick={() => {
+                  setEditingDriver(viewDriver);
+                  setViewDriver(null);
+                  setOpen(true);
+                }}
+                className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
+              >
+                Edit
+              </button>
+            </div>
+
+            {/* BODY */}
+            <div className="bg-gray-100 px-8 py-6 space-y-8 max-h-[75vh] overflow-y-auto">
+
+              {/* DRIVER INFO */}
+              <div>
+                <h3 className="text-md font-bold text-blue-900 mb-4">
+                  Driver Information
+                </h3>
+
+                <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
+                  <p className="font-semibold">Last Name:</p>
+                  <p>{viewDriver.last_name || "-"}</p>
+
+                  <p className="font-semibold">First Name:</p>
+                  <p>{viewDriver.first_name || "-"}</p>
+
+                  <p className="font-semibold">Middle Initial:</p>
+                  <p>{viewDriver.middle_initial || "-"}</p>
+
+                  <p className="font-semibold">Occupation:</p>
+                  <p>{viewDriver.occupation || "-"}</p>
+                </div>
+              </div>
+
+              <div className="border-t border-gray-300" />
+
+              {/* ADDRESS INFO */}
+              <div>
+                <h3 className="text-md font-bold text-blue-900 mb-4">
+                  Address Information
+                </h3>
+
+                <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
+                  <p className="font-semibold">Zone:</p>
+                  <p>{viewDriver.driver_addresses?.zone || "-"}</p>
+
+                  <p className="font-semibold">Barangay:</p>
+                  <p>{viewDriver.driver_addresses?.barangay || "-"}</p>
+
+                  <p className="font-semibold">Municipal:</p>
+                  <p>{viewDriver.driver_addresses?.municipal || "-"}</p>
+
+                  <p className="font-semibold">Province:</p>
+                  <p>{viewDriver.driver_addresses?.province || "-"}</p>
+                </div>
+              </div>
+
+              <div className="border-t border-gray-300" />
+
+              {/* APPLICATION INFO */}
+              <div>
+                <h3 className="text-md font-bold text-blue-900 mb-4">
+                  Application Information
+                </h3>
+
+                <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
+                  <p className="font-semibold">Status:</p>
+                  <p>{viewDriver.driver_applications?.[0]?.status || "-"}</p>
+
+                  <p className="font-semibold">Ownership:</p>
+                  <p>{viewDriver.driver_applications?.[0]?.ownership || "-"}</p>
+
+                  <p className="font-semibold">SC No:</p>
+                  <p>{viewDriver.driver_applications?.[0]?.sc_no || "-"}</p>
+
+                  <p className="font-semibold">Units:</p>
+                  <p>{viewDriver.driver_applications?.[0]?.unit_count || "-"}</p>
+
+                  <p className="font-semibold">Date Applied:</p>
+                  <p>
+                    {viewDriver.driver_applications?.[0]?.date_applied
+                      ? new Date(
+                          viewDriver.driver_applications[0].date_applied
+                        ).toLocaleDateString()
+                      : "-"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-gray-300" />
+
+              {/* VEHICLE INFO */}
+              <div>
+                <h3 className="text-md font-bold text-blue-900 mb-4">
+                  Vehicle Information
+                </h3>
+
+                <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
+                  <p className="font-semibold">Make:</p>
+                  <p>{viewDriver.driver_vehicles?.[0]?.make || "-"}</p>
+
+                  <p className="font-semibold">Model:</p>
+                  <p>{viewDriver.driver_vehicles?.[0]?.model || "-"}</p>
+
+                  <p className="font-semibold">Motor No:</p>
+                  <p>{viewDriver.driver_vehicles?.[0]?.motor_no || "-"}</p>
+
+                  <p className="font-semibold">Chassis No:</p>
+                  <p>{viewDriver.driver_vehicles?.[0]?.chassis_no || "-"}</p>
+
+                  <p className="font-semibold">Plate No:</p>
+                  <p>{viewDriver.driver_vehicles?.[0]?.plate_no || "-"}</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ADD / EDIT MODAL */}
       <AddDriverModal
         open={open}
         setOpen={setOpen}
         editingDriver={editingDriver}
       />
     </div>
-  )
+  );
 }

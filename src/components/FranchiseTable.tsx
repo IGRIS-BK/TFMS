@@ -3,27 +3,37 @@ export default function FranchiseTable({
   onEdit,
   onDelete,
 }: {
-  franchises: any[]
-  onEdit: (franchise: any) => void
-  onDelete: (id: string) => void
+  franchises: any[];
+  onEdit: (franchise: any) => void;
+  onDelete: (id: string) => void;
 }) {
   return (
     <div className="overflow-x-auto border rounded-lg shadow bg-white">
-
       <table className="min-w-max w-full text-sm border-collapse table-auto">
         <thead className="bg-gray-100 text-gray-800 sticky top-0">
-
           {/* HEADER ROW 1 */}
           <tr>
-            <th rowSpan={2} className="border px-3 py-2">Franchise No.</th>
-            <th rowSpan={2} className="border px-3 py-2">Stat (N/R)</th>
+            <th rowSpan={2} className="border px-3 py-2">
+              Franchise No.
+            </th>
+            <th rowSpan={2} className="border px-3 py-2">
+              Stat (N/R)
+            </th>
 
-            <th colSpan={3} className="border px-3 py-2 text-center">Name</th>
-            <th colSpan={4} className="border px-3 py-2 text-center">Address</th>
+            <th colSpan={3} className="border px-3 py-2 text-center">
+              Name
+            </th>
+            <th colSpan={4} className="border px-3 py-2 text-center">
+              Address
+            </th>
 
-            <th rowSpan={2} className="border px-3 py-2 text-center">Unit</th>
+            <th rowSpan={2} className="border px-3 py-2 text-center">
+              Unit
+            </th>
 
-            <th colSpan={4} className="border px-3 py-2 text-center">Motor</th>
+            <th colSpan={4} className="border px-3 py-2 text-center">
+              Motor
+            </th>
 
             <th rowSpan={2} className="border px-3 py-2 text-center">
               Actions
@@ -46,11 +56,9 @@ export default function FranchiseTable({
             <th className="border text-xs px-2">Chassis No.</th>
             <th className="border text-xs px-2">Plate No.</th>
           </tr>
-
         </thead>
 
         <tbody>
-
           {/* EMPTY STATE */}
           {franchises.length === 0 && (
             <tr className="text-center text-gray-400">
@@ -63,10 +71,13 @@ export default function FranchiseTable({
           {/* TABLE ROWS */}
           {franchises.map((row, index) => (
             <tr key={row.id ?? index} className="hover:bg-gray-50">
-
               <td className="border px-2 py-1">{row.franchise_no ?? "-"}</td>
               <td className="border text-center">
-                <input type="checkbox" checked={row.status === "New"} readOnly />
+                <input
+                  type="checkbox"
+                  checked={row.status === "New"}
+                  readOnly
+                />
               </td>
 
               <td className="border px-2">{row.last_name ?? "-"}</td>
@@ -101,12 +112,10 @@ export default function FranchiseTable({
                   Delete
                 </button>
               </td>
-
             </tr>
           ))}
         </tbody>
       </table>
-
     </div>
-  )
+  );
 }
