@@ -1,146 +1,143 @@
-import { useEffect, useState } from "react"
-import supabase from "../lib/supabase"
-import FranchiseTable from "../components/FranchiseTable"
-import FranchiseFormModal from "../components/FranchiseFormModal"
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabaseClient";
+import FranchiseTable from "../components/FranchiseTable";
+import FranchiseFormModal from "../components/AddFranchisemodal";
+import type { Tables } from "@/lib/database.types";
 
-type Driver = {
-  id: string
-  first_name: string
-  last_name: string
-  make: string | null
-  model: string | null
-  units: string | null
-}
+/* ================= TYPES ================= */
 
-type FranchiseRow = {
-  id?: string
-  franchise_no?: string
-  status?: string
-  driver_id?: string
-  drivers?: Driver[]
-}
+type FranchiseRow = Tables<"franchises">;
+type DriverRow = Tables<"drivers">;
+
+type FranchiseWithDriver = FranchiseRow & {
+  driver: DriverRow | null;
+};
+
+/* ================= COMPONENT ================= */
 
 export default function Franchise() {
-  const [franchises, setFranchises] = useState<FranchiseRow[]>([])
-  const [drivers, setDrivers] = useState<Driver[]>([])
-  const [selected, setSelected] = useState<FranchiseRow | null>(null)
-  const [open, setOpen] = useState(false)
+  const [franchises, setFranchises] = useState<FranchiseWithDriver[]>([]);
+  const [drivers, setDrivers] = useState<DriverRow[]>([]);
+  const [selected, setSelected] = useState<FranchiseRow | null>(null);
+  const [open, setOpen] = useState(false);
 
-  // Load franchises WITH driver join
+  /* ================= LOAD FRANCHISES ================= */
   async function loadFranchises() {
     const { data, error } = await supabase
-      .from("franchise")
-      .select(`
-        id,
-        franchise_no,
-        status,
-        driver_id,
-        drivers (
-          id,
-          first_name,
-          last_name,
-          make,
-          model,
-          units
-        )
-      `)
+      .from("franchises")
+      .select(
+        `
+        *,
+        driver:drivers!franchises_driver_id_fkey (*)
+        `
+      );
 
     if (error) {
-      console.error("Load error:", error)
-      return
+      console.error("Load error:", error);
+      return;
     }
 
-    setFranchises(data ?? [])
+    setFranchises((data as FranchiseWithDriver[]) ?? []);
   }
 
-  // Load drivers for dropdown
+  /* ================= LOAD DRIVERS ================= */
   useEffect(() => {
     async function loadDrivers() {
       const { data, error } = await supabase
         .from("drivers")
-        .select("id, first_name, last_name, make, model, units")
-        .order("last_name")
+        .select("*")
+        .order("last_name", { ascending: true });
 
       if (error) {
-        console.error("Driver load error:", error)
-        return
+        console.error("Driver load error:", error);
+        return;
       }
 
-      setDrivers(data ?? [])
+      setDrivers(data ?? []);
     }
 
-    loadDrivers()
-    loadFranchises()
-  }, [])
+    loadDrivers();
+    loadFranchises();
+  }, []);
 
-  function handleEdit(row: FranchiseRow) {
-    setSelected(row)
-    setOpen(true)
+  /* ================= EDIT ================= */
+  function handleEdit(row: FranchiseWithDriver) {
+    const { driver, ...franchiseData } = row;
+    setSelected(franchiseData);
+    setOpen(true);
   }
 
+  /* ================= DELETE ================= */
   async function handleDelete(id: string) {
-  if (!id) return
-  if (!confirm("Delete this franchise?")) return
+    if (!confirm("Delete this franchise?")) return;
 
-  const { error } = await supabase.from("franchise").delete().eq("id", id)
+    const { error } = await supabase
+      .from("franchises")
+      .delete()
+      .eq("id", id);
 
-  if (error) {
-    alert("Delete failed")
-    console.error(error)
-    return
+    if (error) {
+      alert("Delete failed");
+      console.error(error);
+      return;
+    }
+
+    loadFranchises();
   }
 
-  loadFranchises()
-}
-
+  /* ================= SAVE ================= */
   async function handleSave(updated: FranchiseRow) {
     if (!updated.driver_id) {
-      alert("You must select a driver")
-      return
+      alert("You must select a driver");
+      return;
     }
 
-    let error
+    let error;
 
     if (updated.id) {
       const res = await supabase
-        .from("franchise")
+        .from("franchises")
         .update({
-          franchise_no: updated.franchise_no,
+          sc_no: updated.sc_no,
           status: updated.status,
-          driver_id: updated.driver_id
+          driver_id: updated.driver_id,
+          unit_no: updated.unit_no,
+          unit_count: updated.unit_count,
         })
-        .eq("id", updated.id)
+        .eq("id", updated.id);
 
-      error = res.error
+      error = res.error;
     } else {
-      const res = await supabase
-        .from("franchise")
-        .insert({
-          franchise_no: updated.franchise_no,
-          status: updated.status,
-          driver_id: updated.driver_id
-        })
+      const res = await supabase.from("franchises").insert({
+        sc_no: updated.sc_no,
+        status: updated.status,
+        driver_id: updated.driver_id,
+        unit_no: updated.unit_no,
+        unit_count: updated.unit_count,
+      });
 
-      error = res.error
+      error = res.error;
     }
 
     if (error) {
-      alert("Save failed")
-      console.error(error)
-      return
+      alert("Save failed");
+      console.error(error);
+      return;
     }
 
-    setOpen(false)
-    setSelected(null)
-    loadFranchises()
+    setOpen(false);
+    setSelected(null);
+    loadFranchises();
   }
 
+  /* ================= UI ================= */
   return (
     <div className="p-6 space-y-4">
-
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Franchise Directory</h1>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Franchise Directory
+          </h1>
           <p className="text-gray-500 mt-1">
             View and manage all registered franchises.
           </p>
@@ -148,8 +145,8 @@ export default function Franchise() {
 
         <button
           onClick={() => {
-            setSelected(null)
-            setOpen(true)
+            setSelected(null);
+            setOpen(true);
           }}
           className="px-4 py-2 bg-black text-white rounded hover:bg-gray-800 transition"
         >
@@ -171,7 +168,6 @@ export default function Franchise() {
           onSave={handleSave}
         />
       )}
-
     </div>
-  )
+  );
 }

@@ -109,97 +109,112 @@ export default function AddDriverModal({
   }
 
   async function handleSave() {
-    try {
-      let driverId = editingDriver?.id;
+  try {
+    let driverId = editingDriver?.id ?? null;
 
-      // PREVENT DUPLICATE DRIVER ON CREATE
-      if (!driverId) {
-        const { data: duplicate } = await supabase
-          .from("drivers")
-          .select("id")
-          .ilike("first_name", form.first_name.trim())
-          .ilike("last_name", form.last_name.trim())
-          .maybeSingle();
+    // 🔐 Get logged-in user (REQUIRED for RLS)
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
 
-        if (duplicate) {
-          toast.error("Driver already exists");
-          return;
-        }
-      }
+    if (userError || !user) {
+      throw new Error("User not authenticated");
+    }
 
-      // CREATE / UPDATE DRIVER
-      if (!driverId) {
-        const { data, error } = await supabase
-          .from("drivers")
-          .insert({
-            first_name: form.first_name,
-            middle_initial: form.middle_initial,
-            last_name: form.last_name,
-            occupation: form.occupation,
-            no: Date.now(),
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        driverId = data.id;
-      } else {
-        await supabase
-          .from("drivers")
-          .update({
-            first_name: form.first_name,
-            middle_initial: form.middle_initial,
-            last_name: form.last_name,
-            occupation: form.occupation,
-          })
-          .eq("id", driverId);
-      }
-
-      if (!driverId) throw new Error("Driver ID missing");
-
-      // ✅ ADDRESS UPSERT (FIXED)
-      const { error: addressError } = await supabase
-        .from("driver_addresses")
-        .upsert(
-          {
-            driver_id: driverId,
-            zone: form.zone || null,
-            barangay: form.barangay || null,
-            municipal: "Gasan",
-            province: "Marinduque",
-          },
-          { onConflict: "driver_id" },
-        );
-
-      if (addressError) throw addressError;
-
-      // 🔒 FORCE ADDRESS SYNC (FIX MISSING ADDRESS)
-      await supabase
-        .from("driver_addresses")
-        .select("driver_id")
-        .eq("driver_id", driverId);
-
-      // APPLICATION UPSERT (FIX OWNERSHIP UPDATE)
-      const { data: existingApp } = await supabase
-        .from("driver_applications")
+    // 🚫 PREVENT DUPLICATE DRIVER ON CREATE
+    if (!driverId) {
+      const { data: duplicate, error: duplicateError } = await supabase
+        .from("drivers")
         .select("id")
-        .eq("driver_id", driverId)
+        .ilike("first_name", form.first_name.trim())
+        .ilike("last_name", form.last_name.trim())
         .maybeSingle();
 
-      if (existingApp) {
-        const { error } = await supabase
-          .from("driver_applications")
-          .update({
-            status: form.status,
-            ownership: form.ownership,
-            unit_count: form.unit_count,
-            sc_no: form.sc_no || null,
-          })
-          .eq("driver_id", driverId);
+      if (duplicateError) throw duplicateError;
 
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("driver_applications").insert({
+      if (duplicate) {
+        toast.error("Driver already exists");
+        return;
+      }
+    }
+
+    // 🆕 CREATE DRIVER
+    if (!driverId) {
+      const { data, error } = await supabase
+        .from("drivers")
+        .insert({
+          id: user.id, // ⭐ REQUIRED FOR RLS + FK
+          first_name: form.first_name,
+          middle_initial: form.middle_initial || null,
+          last_name: form.last_name,
+          occupation: form.occupation || null,
+          no: Date.now(),
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      driverId = data.id;
+    } else {
+      // ✏️ UPDATE DRIVER
+      const { error } = await supabase
+        .from("drivers")
+        .update({
+          first_name: form.first_name,
+          middle_initial: form.middle_initial || null,
+          last_name: form.last_name,
+          occupation: form.occupation || null,
+        })
+        .eq("id", driverId);
+
+      if (error) throw error;
+    }
+
+    if (!driverId) throw new Error("Driver ID missing");
+
+    // 📍 ADDRESS UPSERT
+    const { error: addressError } = await supabase
+      .from("driver_addresses")
+      .upsert(
+        {
+          driver_id: driverId,
+          zone: form.zone || null,
+          barangay: form.barangay || null,
+          municipal: "Gasan",
+          province: "Marinduque",
+        },
+        { onConflict: "driver_id" }
+      );
+
+    if (addressError) throw addressError;
+
+    // 📄 APPLICATION UPSERT
+    const { data: existingApp, error: appCheckError } = await supabase
+      .from("driver_applications")
+      .select("id")
+      .eq("driver_id", driverId)
+      .maybeSingle();
+
+    if (appCheckError) throw appCheckError;
+
+    if (existingApp) {
+      const { error } = await supabase
+        .from("driver_applications")
+        .update({
+          status: form.status,
+          ownership: form.ownership,
+          unit_count: form.unit_count,
+          sc_no: form.sc_no || null,
+        })
+        .eq("driver_id", driverId);
+
+      if (error) throw error;
+    } else {
+      const { error } = await supabase
+        .from("driver_applications")
+        .insert({
           driver_id: driverId,
           status: form.status,
           ownership: form.ownership,
@@ -208,236 +223,271 @@ export default function AddDriverModal({
           date_applied: new Date().toISOString(),
         });
 
-        if (error) throw error;
-      }
+      if (error) throw error;
+    }
 
-      // FETCH EXISTING VEHICLES
-      const { data: existingVehicles } = await supabase
+    // 🚗 VEHICLES
+    const { data: existingVehicles, error: vehicleFetchError } =
+      await supabase
         .from("driver_vehicles")
         .select("id")
         .eq("driver_id", driverId);
 
-      const validUnits = units
-        .slice(0, form.unit_count)
-        .filter((unit) => !Object.values(unit).every((v) => !v));
+    if (vehicleFetchError) throw vehicleFetchError;
 
-      // UPDATE / INSERT VEHICLES
-      for (let i = 0; i < validUnits.length; i++) {
-        const unit = validUnits[i];
+    const validUnits = units
+      .slice(0, form.unit_count)
+      .filter((unit) => !Object.values(unit).every((v) => !v));
 
-        // UPDATE existing
-        if (existingVehicles?.[i]) {
-          await supabase
-            .from("driver_vehicles")
-            .update({
-              make: unit.make,
-              model: unit.model,
-              motor_no: unit.motor_no,
-              chassis_no: unit.chassis_no,
-              plate_no: unit.plate_no,
-            })
-            .eq("id", existingVehicles[i].id);
+    // UPDATE / INSERT
+    for (let i = 0; i < validUnits.length; i++) {
+      const unit = validUnits[i];
 
-          // INSERT new
-        } else {
-          await supabase.from("driver_vehicles").insert({
+      if (existingVehicles?.[i]) {
+        const { error } = await supabase
+          .from("driver_vehicles")
+          .update({
+            make: unit.make || null,
+            model: unit.model || null,
+            motor_no: unit.motor_no || null,
+            chassis_no: unit.chassis_no || null,
+            plate_no: unit.plate_no || null,
+          })
+          .eq("id", existingVehicles[i].id);
+
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("driver_vehicles")
+          .insert({
             driver_id: driverId,
-            make: unit.make,
-            model: unit.model,
-            motor_no: unit.motor_no,
-            chassis_no: unit.chassis_no,
-            plate_no: unit.plate_no,
+            make: unit.make || null,
+            model: unit.model || null,
+            motor_no: unit.motor_no || null,
+            chassis_no: unit.chassis_no || null,
+            plate_no: unit.plate_no || null,
           });
-        }
+
+        if (error) throw error;
       }
-
-      // DELETE EXTRA VEHICLES IF UNIT COUNT REDUCED
-      if (existingVehicles && existingVehicles.length > form.unit_count) {
-        const extra = existingVehicles.slice(form.unit_count);
-        const ids = extra.map((v) => v.id);
-        await supabase.from("driver_vehicles").delete().in("id", ids);
-      }
-
-      await queryClient.invalidateQueries({ queryKey: ["drivers"] });
-
-      toast.success(editingDriver ? "Driver updated" : "Driver added");
-      setOpen(false);
-    } catch (err: any) {
-      console.error("SAVE DRIVER ERROR:", err);
-      toast.error(err?.message || "Failed to save driver");
     }
+
+    // 🗑 DELETE EXTRA VEHICLES
+    if (
+      existingVehicles &&
+      existingVehicles.length > form.unit_count
+    ) {
+      const extra = existingVehicles.slice(form.unit_count);
+      const ids = extra.map((v) => v.id);
+
+      const { error } = await supabase
+        .from("driver_vehicles")
+        .delete()
+        .in("id", ids);
+
+      if (error) throw error;
+    }
+
+    // 🔄 REFRESH
+    await queryClient.invalidateQueries({ queryKey: ["drivers"] });
+
+    toast.success(editingDriver ? "Driver updated" : "Driver added");
+    setOpen(false);
+  } catch (err: any) {
+    console.error("SAVE DRIVER ERROR:", err);
+    toast.error(err?.message || "Failed to save driver");
   }
+}
+
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex justify-center items-center">
-      <div className="bg-white w-[520px] rounded shadow-lg overflow-hidden">
-        <div className="px-5 py-3 border-b">
-          <h2 className="text-lg font-bold">
-            {editingDriver ? "Edit Driver" : "Add Driver"}
-          </h2>
+  <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex justify-center items-center">
+    <div className="bg-white w-[650px] rounded-2xl shadow-2xl overflow-hidden">
+      
+      {/* HEADER */}
+      <div className="px-6 pt-5 pb-3 border-b">
+        <h2 className="text-2xl font-semibold tracking-tight">
+          {editingDriver ? "Edit Driver" : "Add Driver"}
+        </h2>
+        <div className="h-1 w-20 bg-blue-500 mt-2 rounded-full"></div>
+      </div>
+
+      {/* BODY */}
+      <div className="p-6 space-y-5 overflow-y-auto max-h-[75vh]">
+
+        {/* STATUS + UNIT COUNT */}
+        <div className="grid grid-cols-2 gap-4">
+          <select
+            name="status"
+            value={form.status}
+            onChange={handleChange}
+            className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+          >
+            <option>New</option>
+            <option>Renew</option>
+          </select>
+
+          <select
+            name="unit_count"
+            value={form.unit_count}
+            onChange={handleChange}
+            className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+          >
+            <option value={1}>1 Unit</option>
+            <option value={2}>2 Units</option>
+          </select>
         </div>
 
-        <div className="p-5 space-y-4 overflow-y-auto max-h-[75vh]">
-          <div className="grid grid-cols-2 gap-3">
-            <select
-              name="status"
-              value={form.status}
-              onChange={handleChange}
-              className="border p-2 rounded"
-            >
-              <option>New</option>
-              <option>Renew</option>
-            </select>
-
-            <select
-              name="unit_count"
-              value={form.unit_count}
-              onChange={handleChange}
-              className="border p-2 rounded"
-            >
-              <option value={1}>1 Unit</option>
-              <option value={2}>2 Units</option>
-            </select>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <input
-              name="last_name"
-              placeholder="Last Name"
-              value={form.last_name}
-              onChange={handleChange}
-              className="border p-2 rounded"
-            />
-            <input
-              name="first_name"
-              placeholder="First Name"
-              value={form.first_name}
-              onChange={handleChange}
-              className="border p-2 rounded"
-            />
-            <input
-              name="middle_initial"
-              placeholder="Middle Initial"
-              value={form.middle_initial}
-              onChange={handleChange}
-              className="border p-2 rounded"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <select
-              name="zone"
-              value={form.zone}
-              onChange={handleChange}
-              className="border p-2 rounded"
-            >
-              <option value="">Select Zone</option>
-              <option value="North">North</option>
-              <option value="Central">Central</option>
-              <option value="South">South</option>
-            </select>
-
-            <select
-              name="barangay"
-              value={form.barangay}
-              onChange={handleChange}
-              className="border p-2 rounded"
-            >
-              <option value="">Select Barangay</option>
-              {barangayOptions.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {units.slice(0, form.unit_count).map((unit, index) => (
-            <div key={index} className="border p-3 rounded space-y-2">
-              <p className="font-semibold text-sm">Unit {index + 1}</p>
-
-              <input
-                placeholder="Make"
-                value={unit.make}
-                onChange={(e) => updateUnit(index, "make", e.target.value)}
-                className="border p-2 w-full rounded"
-              />
-              <input
-                placeholder="Model"
-                value={unit.model}
-                onChange={(e) => updateUnit(index, "model", e.target.value)}
-                className="border p-2 w-full rounded"
-              />
-              <input
-                placeholder="Motor No."
-                value={unit.motor_no}
-                onChange={(e) => updateUnit(index, "motor_no", e.target.value)}
-                className="border p-2 w-full rounded"
-              />
-              <input
-                placeholder="Chassis No."
-                value={unit.chassis_no}
-                onChange={(e) =>
-                  updateUnit(index, "chassis_no", e.target.value)
-                }
-                className="border p-2 w-full rounded"
-              />
-              <input
-                placeholder="Plate No."
-                value={unit.plate_no}
-                onChange={(e) => updateUnit(index, "plate_no", e.target.value)}
-                className="border p-2 w-full rounded"
-              />
-            </div>
-          ))}
-
+        {/* NAME */}
+        <div className="grid grid-cols-3 gap-4">
           <input
-            name="sc_no"
-            placeholder="SC No."
-            value={form.sc_no}
+            name="last_name"
+            placeholder="Last Name"
+            value={form.last_name}
             onChange={handleChange}
-            className="border p-2 w-full rounded"
+            className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
           />
-
-          <select
-            name="occupation"
-            value={form.occupation}
+          <input
+            name="first_name"
+            placeholder="First Name"
+            value={form.first_name}
             onChange={handleChange}
-            className="border p-2 w-full rounded"
+            className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+          <input
+            name="middle_initial"
+            placeholder="Middle Initial"
+            value={form.middle_initial}
+            onChange={handleChange}
+            className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
+
+        {/* ZONE + BARANGAY */}
+        <div className="grid grid-cols-2 gap-4">
+          <select
+            name="zone"
+            value={form.zone}
+            onChange={handleChange}
+            className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
           >
-            <option>Tric. Driver</option>
-            <option>Tric. Operator</option>
+            <option value="">Select Zone</option>
+            <option value="North">North</option>
+            <option value="Central">Central</option>
+            <option value="South">South</option>
           </select>
 
           <select
-            name="ownership"
-            value={form.ownership}
+            name="barangay"
+            value={form.barangay}
             onChange={handleChange}
-            className="border p-2 w-full rounded"
+            className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
           >
-            <option value="Single">Single</option>
-            <option value="Partnership">Partnership</option>
-            <option value="Cooperative">Cooperative</option>
+            <option value="">Select Barangay</option>
+            {barangayOptions.map((b) => (
+              <option key={b} value={b}>
+                {b}
+              </option>
+            ))}
           </select>
         </div>
 
-        <div className="flex justify-end gap-2 px-5 py-3 border-t">
-          <button
-            onClick={() => setOpen(false)}
-            className="px-3 py-1 border rounded"
+        {/* UNITS */}
+        {units.slice(0, form.unit_count).map((unit, index) => (
+          <div
+            key={index}
+            className="bg-gray-50 border rounded-2xl p-5 shadow-sm space-y-4"
           >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            className="px-4 py-1 bg-black text-white rounded"
-          >
-            {editingDriver ? "Update" : "Save"}
-          </button>
-        </div>
+            <h3 className="font-semibold text-gray-700">
+              Unit {index + 1}
+            </h3>
+
+            <input
+              placeholder="Make"
+              value={unit.make}
+              onChange={(e) => updateUnit(index, "make", e.target.value)}
+              className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+            <input
+              placeholder="Model"
+              value={unit.model}
+              onChange={(e) => updateUnit(index, "model", e.target.value)}
+              className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+            <input
+              placeholder="Motor No."
+              value={unit.motor_no}
+              onChange={(e) => updateUnit(index, "motor_no", e.target.value)}
+              className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+            <input
+              placeholder="Chassis No."
+              value={unit.chassis_no}
+              onChange={(e) =>
+                updateUnit(index, "chassis_no", e.target.value)
+              }
+              className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+            <input
+              placeholder="Plate No."
+              value={unit.plate_no}
+              onChange={(e) => updateUnit(index, "plate_no", e.target.value)}
+              className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+        ))}
+
+        {/* SC NO */}
+        <input
+          name="sc_no"
+          placeholder="SC No."
+          value={form.sc_no}
+          onChange={handleChange}
+          className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+
+        {/* OCCUPATION */}
+        <select
+          name="occupation"
+          value={form.occupation}
+          onChange={handleChange}
+          className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+        >
+          <option>Tric. Driver</option>
+          <option>Tric. Operator</option>
+        </select>
+
+        {/* OWNERSHIP */}
+        <select
+          name="ownership"
+          value={form.ownership}
+          onChange={handleChange}
+          className="w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
+        >
+          <option value="Single">Single</option>
+          <option value="Partnership">Partnership</option>
+          <option value="Cooperative">Cooperative</option>
+        </select>
+      </div>
+
+      {/* FOOTER */}
+      <div className="flex justify-end gap-4 px-6 py-4 border-t bg-gray-50">
+        <button
+          onClick={() => setOpen(false)}
+          className="px-3 py-1.5 text-sm rounded border hover:bg-gray-100"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleSave}
+          className="px-6 py-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition shadow-md"
+        >
+          {editingDriver ? "Update" : "Save"}
+        </button>
       </div>
     </div>
-  );
+  </div>
+);
 }

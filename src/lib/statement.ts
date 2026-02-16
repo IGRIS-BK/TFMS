@@ -1,3 +1,4 @@
+import type { Database } from "./database.types"
 import supabase from "./supabase"
 
 export const drivers = async () => {
@@ -82,6 +83,69 @@ export const updateDriver = async (id: string, updates: any) => {
 
   if (error) throw new Error(error.message)
 }
+  
+
+export async function getFranchises() {
+  console.log("FUNCTION CALLED ✅");
+  const { data, error } = await supabase
+    .from("franchises")
+    .select(`
+      id,
+      franchise_no,
+      status,
+      drivers (
+        first_name,
+        last_name,
+        middle_initial,
+        driver_addresses (
+          zone,
+          barangay,
+          municipal,
+          province
+        ),
+        driver_vehicles (
+          make,
+          model,
+          chassis_no,
+          plate_no
+        )
+      )
+    `);
+
+  if (error) throw error;
+
+  console.log("RAW DATA:");
+  console.log(JSON.stringify(data, null, 2));
+
+  return data.map((row) => ({
+    id: row.id,
+    franchise_no: row.franchise_no,
+    status: row.status,
+
+    first_name: row.drivers?.[0]?.first_name ?? "-",
+    last_name: row.drivers?.[0]?.last_name ?? "-",
+    middle_initial: row.drivers?.[0]?.middle_initial ?? "-",
+
+    zone: row.drivers?.[0]?.driver_addresses?.[0]?.zone ?? "-",
+    barangay: row.drivers?.[0]?.driver_addresses?.[0]?.barangay ?? "-",
+    city_province:
+      row.drivers?.[0]?.driver_addresses?.[0]?.municipal &&
+      row.drivers?.[0]?.driver_addresses?.[0]?.province
+        ? `${row.drivers[0].driver_addresses[0].municipal}, ${row.drivers[0].driver_addresses[0].province}`
+        : "-",
+
+    make: row.drivers?.[0]?.driver_vehicles?.[0]?.make ?? "-",
+    model: row.drivers?.[0]?.driver_vehicles?.[0]?.model ?? "-",
+    chassis_no: row.drivers?.[0]?.driver_vehicles?.[0]?.chassis_no ?? "-",
+    plate_no: row.drivers?.[0]?.driver_vehicles?.[0]?.plate_no ?? "-",
+  }));
+}
+
+
+export type FranchiseWithDriver =
+  Database["public"]["Tables"]["franchises"]["Row"] & {
+    driver: Database["public"]["Tables"]["drivers"]["Row"] | null;
+  };
 
 
 export const deleteDriver = async (id: string) => {
