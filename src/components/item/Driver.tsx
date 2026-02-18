@@ -16,7 +16,7 @@ const Driver = ({ driver, index, onView }: Props) => {
 
   const address = driver?.driver_addresses ?? {};
   const application = driver?.driver_applications?.[0] ?? {};
-  const vehicle = driver?.driver_vehicles?.[0] ?? {};
+  const vehicle = driver.driver_vehicles ?? [];
 
   console.log("DRIVER OBJECT:", driver);
 
@@ -80,20 +80,45 @@ const Driver = ({ driver, index, onView }: Props) => {
 
         {/* Motor */}
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle?.make || "-"}
+          {vehicle.length
+            ? vehicle.map((v: any, i: number) => (
+                <div key={i}>
+                  Unit {i + 1}: {v.make}
+                </div>
+              ))
+            : "-"}
         </td>
+
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle?.model || "-"}
+          {vehicle.length
+            ? vehicle.map((v: any, i: number) => <div key={i}>{v.model}</div>)
+            : "-"}
         </td>
+
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle?.motor_no || "-"}
+          {vehicle.length
+            ? vehicle.map((v: any, i: number) => (
+                <div key={i}>{v.motor_no}</div>
+              ))
+            : "-"}
         </td>
+
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle?.chassis_no || "-"}
+          {vehicle.length
+            ? vehicle.map((v: any, i: number) => (
+                <div key={i}>{v.chassis_no}</div>
+              ))
+            : "-"}
         </td>
+
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle?.plate_no || "-"}
+          {vehicle.length
+            ? vehicle.map((v: any, i: number) => (
+                <div key={i}>{v.plate_no}</div>
+              ))
+            : "-"}
         </td>
+
         <td className="border px-2 py-2 whitespace-nowrap">
           {application?.sc_no || "-"}
         </td>

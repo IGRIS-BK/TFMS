@@ -76,19 +76,63 @@ export default function AddDriverModal({
       ownership: editingDriver?.driver_applications?.[0]?.ownership ?? "Single",
     });
 
-    setUnits(
-      editingDriver.driver_vehicles?.length
-        ? editingDriver.driver_vehicles.map((v: any) => ({
-            id: v.id,
-            make: v.make || "",
-            model: v.model || "",
-            motor_no: v.motor_no || "",
-            chassis_no: v.chassis_no || "",
-            plate_no: v.plate_no || "",
-          }))
-        : [{ make: "", model: "", motor_no: "", chassis_no: "", plate_no: "" }],
-    );
+   setUnits(() => {
+  const count = Number(
+    editingDriver.driver_applications?.[0]?.unit_count || 1
+  );
+
+  const loadedUnits =
+    editingDriver.driver_vehicles?.map((v: any) => ({
+      id: v.id,
+      make: v.make || "",
+      model: v.model || "",
+      motor_no: v.motor_no || "",
+      chassis_no: v.chassis_no || "",
+      plate_no: v.plate_no || "",
+    })) || [];
+
+  // Limit vehicles based on unit_count
+  const limited = loadedUnits.slice(0, count);
+
+  // If unit_count = 2 but only 1 vehicle exists, add empty one
+  while (limited.length < count) {
+    limited.push({
+      make: "",
+      model: "",
+      motor_no: "",
+      chassis_no: "",
+      plate_no: "",
+    });
+  }
+
+  return limited;
+});
+
   }, [editingDriver]);
+
+  useEffect(() => {
+  const count = form.unit_count;
+
+  setUnits((prev) => {
+    let updated = [...prev];
+
+    if (count > updated.length) {
+      while (updated.length < count) {
+        updated.push({
+          make: "",
+          model: "",
+          motor_no: "",
+          chassis_no: "",
+          plate_no: "",
+        });
+      }
+    } else if (count < updated.length) {
+      updated = updated.slice(0, count);
+    }
+
+    return updated;
+  });
+}, [form.unit_count]);
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -395,7 +439,7 @@ export default function AddDriverModal({
         </div>
 
         {/* UNITS */}
-        {units.slice(0, form.unit_count).map((unit, index) => (
+        {units.map((unit, index) => (
           <div
             key={index}
             className="bg-gray-50 border rounded-2xl p-5 shadow-sm space-y-4"

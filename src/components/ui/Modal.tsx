@@ -1,4 +1,3 @@
-import React, { type Dispatch, type SetStateAction } from "react"
 import {
   Dialog,
   DialogContent,
@@ -7,12 +6,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-interface Props {
+type Props = {
   isopen: boolean
-  setonOpen: Dispatch<SetStateAction<boolean>>
-  children: React.ReactNode
+  setonOpen: React.Dispatch<React.SetStateAction<boolean>>
   title?: string
+  children: React.ReactNode
 }
+
 
 const Modal = ({ isopen, setonOpen, children, title }: Props) => {
   return (

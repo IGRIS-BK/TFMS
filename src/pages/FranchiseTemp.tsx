@@ -1,46 +1,113 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
-import FranchiseTable from "../components/FranchiseTable";
+import FranchiseTable, {
+  type FranchiseRow as TableFranchiseRow,
+} from "../components/FranchiseTable";
 import FranchiseFormModal from "../components/AddFranchisemodal";
 import type { Tables } from "@/lib/database.types";
 
 /* ================= TYPES ================= */
 
-type FranchiseRow = Tables<"franchises">;
-type DriverRow = Tables<"drivers">;
-
-type FranchiseWithDriver = FranchiseRow & {
-  driver: DriverRow | null;
-};
+type FranchiseDB = Tables<"franchises">;
+type DriverDB = Tables<"drivers">;
 
 /* ================= COMPONENT ================= */
 
 export default function Franchise() {
-  const [franchises, setFranchises] = useState<FranchiseWithDriver[]>([]);
-  const [drivers, setDrivers] = useState<DriverRow[]>([]);
-  const [selected, setSelected] = useState<FranchiseRow | null>(null);
+  const [franchises, setFranchises] = useState<TableFranchiseRow[]>([]);
+  const [drivers, setDrivers] = useState<DriverDB[]>([]);
+  const [selected, setSelected] = useState<FranchiseDB | null>(null);
   const [open, setOpen] = useState(false);
 
-  /* ================= LOAD FRANCHISES ================= */
-  async function loadFranchises() {
-    const { data, error } = await supabase
+  /* ================= STATUS UPDATE ================= */
+
+  const updateStatus = async (id: string, status: "New" | "Renew") => {
+    // 🔥 convert UI value to DB value
+    const dbValue = status === "New" ? "N" : "R";
+
+    const { error } = await supabase
       .from("franchises")
-      .select(
-        `
+      .update({ status: dbValue })
+      .eq("id", id);
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    // update UI state using UI value
+    setFranchises((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, status: dbValue } : item,
+      ),
+    );
+  };
+
+  /* ================= LOAD FRANCHISES ================= */
+
+  async function loadFranchises() {
+    const { data, error } = await supabase.from("franchises").select(`
         *,
-        driver:drivers!franchises_driver_id_fkey (*)
-        `
-      );
+        driver:drivers!franchises_driver_id_fkey (
+          first_name,
+          last_name,
+          middle_initial,
+          driver_addresses (
+            zone,
+            barangay,
+            municipal,
+            province
+          ),
+          driver_vehicles (
+            make,
+            model,
+            chassis_no,
+            plate_no
+          )
+        )
+      `);
 
     if (error) {
       console.error("Load error:", error);
       return;
     }
 
-    setFranchises((data as FranchiseWithDriver[]) ?? []);
+    const formatted: TableFranchiseRow[] = (data ?? []).map((row: any) => {
+      const driver = row.driver;
+      const address = driver?.driver_addresses;
+
+
+      return {
+        id: row.id,
+        sc_no: row.sc_no ?? "",
+        franchise_no: row.franchise_no ?? "-",
+        status: row.status ?? "-",
+        driver_id: row.driver_id ?? null,
+        unit_no: row.unit_no ?? null,
+        unit_count: row.unit_count ?? null,
+
+        last_name: driver?.last_name ?? "-",
+        first_name: driver?.first_name ?? "-",
+        middle_initial: driver?.middle_initial ?? "-",
+
+        zone: address?.zone ?? "-",
+        barangay: address?.barangay ?? "-",
+        city_province:
+          address?.municipal && address?.province
+            ? `${address.municipal}, ${address.province}`
+            : "-",
+
+        unit: row.unit_no ?? "-",
+
+        vehicles: driver?.driver_vehicles ?? [], // ✅ only pass vehicles
+      };
+    });
+
+    setFranchises(formatted);
   }
 
   /* ================= LOAD DRIVERS ================= */
+
   useEffect(() => {
     async function loadDrivers() {
       const { data, error } = await supabase
@@ -61,20 +128,27 @@ export default function Franchise() {
   }, []);
 
   /* ================= EDIT ================= */
-  function handleEdit(row: FranchiseWithDriver) {
-    const { driver, ...franchiseData } = row;
-    setSelected(franchiseData);
+
+  function handleEdit(row: TableFranchiseRow) {
+    setSelected({
+      id: row.id,
+      franchise_no: row.franchise_no,
+      status: row.status,
+      driver_id: row.driver_id,
+      unit_no: row.unit_no,
+      unit_count: row.unit_count,
+      created_at: null,
+    } as unknown as FranchiseDB);
+
     setOpen(true);
   }
 
   /* ================= DELETE ================= */
+
   async function handleDelete(id: string) {
     if (!confirm("Delete this franchise?")) return;
 
-    const { error } = await supabase
-      .from("franchises")
-      .delete()
-      .eq("id", id);
+    const { error } = await supabase.from("franchises").delete().eq("id", id);
 
     if (error) {
       alert("Delete failed");
@@ -86,7 +160,8 @@ export default function Franchise() {
   }
 
   /* ================= SAVE ================= */
-  async function handleSave(updated: FranchiseRow) {
+
+  async function handleSave(updated: FranchiseDB) {
     if (!updated.driver_id) {
       alert("You must select a driver");
       return;
@@ -131,14 +206,13 @@ export default function Franchise() {
   }
 
   /* ================= UI ================= */
+
   return (
     <div className="p-6 space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5">
+      <div className="flex justify-between items-center border-b pb-5">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Franchise Directory
-          </h1>
-          <p className="text-gray-500 mt-1">
+          <h1 className="text-3xl font-bold">Franchise Directory</h1>
+          <p className="text-gray-500">
             View and manage all registered franchises.
           </p>
         </div>
@@ -148,7 +222,7 @@ export default function Franchise() {
             setSelected(null);
             setOpen(true);
           }}
-          className="px-4 py-2 bg-black text-white rounded hover:bg-gray-800 transition"
+          className="px-4 py-2 bg-black text-white rounded"
         >
           Add Franchise
         </button>
@@ -158,6 +232,7 @@ export default function Franchise() {
         franchises={franchises}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        onStatusChange={updateStatus}
       />
 
       {open && (

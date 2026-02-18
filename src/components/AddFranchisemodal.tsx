@@ -8,12 +8,20 @@ import { Input } from "./ui/input";
    TYPES
 ========================= */
 
-export type Driver = {
+export type Drivers = {
   id: string;
   first_name: string | null;
   last_name: string | null;
   unit_no?: string | null;
+
+  driver_vehicles?: {
+    make: string | null;
+    model: string | null;
+    plate_no: string | null;
+    chassis_no: string | null;
+  }[];
 };
+
 
 export type Franchises = {
   [x: string]: any;
@@ -27,10 +35,9 @@ export type Franchises = {
   unit_no: string | null;
 };
 
-
 type Props = {
   data?: Franchises | null;
-  drivers: Driver[];
+  drivers: Drivers[];
   onClose: () => void;
   onSave: (updated: Franchises) => Promise<void>;
 };
@@ -43,25 +50,23 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState({
-  franchise_no: "",
-  status: "ACTIVE",
-  driver_id: "",
-});
-
+    franchise_no: "",
+    status: "ACTIVE",
+    driver_id: "",
+  });
 
   /* =========================
      LOAD EDIT DATA
   ========================= */
   useEffect(() => {
-  if (data) {
-    setForm({
-      franchise_no: data.franchise_no?.toString() ?? "",
-      status: data.status ?? "ACTIVE",
-      driver_id: data.driver_id ?? "",
-    });
-  }
-}, [data]);
-
+    if (data) {
+      setForm({
+        franchise_no: data.franchise_no?.toString() ?? "",
+        status: data.status ?? "ACTIVE",
+        driver_id: data.driver_id ?? "",
+      });
+    }
+  }, [data]);
 
   /* =========================
      HANDLE INPUT CHANGE
@@ -81,85 +86,80 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
      SAVE (CREATE / UPDATE)
   ========================= */
   async function handleSave() {
-  try {
-    // ✅ Validate Franchise Number
-    if (!form.franchise_no?.trim()) {
-      toast.error("Franchise number is required");
-      return;
-    }
-
-    // ✅ Validate Driver Assignment
-    if (!form.driver_id) {
-      toast.error("Please assign a driver");
-      return;
-    }
-
-    /* =========================
-       PREVENT DUPLICATE (CREATE ONLY)
-    ========================= */
-    if (!data) {
-      const { data: existing, error } = await supabase
-        .from("franchises")
-        .select("id")
-        .eq("franchise_no", form.franchise_no.trim())
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (existing) {
-        toast.error("Franchise number already exists");
+    try {
+      // ✅ Validate Franchise Number
+      if (!form.franchise_no?.trim()) {
+        toast.error("Franchise number is required");
         return;
       }
-    }
 
-    /* =========================
+      // ✅ Validate Driver Assignment
+      if (!form.driver_id) {
+        toast.error("Please assign a driver");
+        return;
+      }
+
+      /* =========================
+       PREVENT DUPLICATE (CREATE ONLY)
+    ========================= */
+      if (!data) {
+        const { data: existing, error } = await supabase
+          .from("franchises")
+          .select("id")
+          .eq("franchise_no", form.franchise_no.trim())
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (existing) {
+          toast.error("Franchise number already exists");
+          return;
+        }
+      }
+
+      /* =========================
        CREATE
     ========================= */
-    if (!data) {
-      const { error } = await supabase
-        .from("franchises")
-        .insert({
+      if (!data) {
+        const { error } = await supabase.from("franchises").insert({
           franchise_no: form.franchise_no.trim(),
           status: form.status,
           driver_id: form.driver_id,
         });
 
-      if (error) throw error;
+        if (error) throw error;
 
-      toast.success("Franchise added successfully");
-    }
-
-    /* =========================
+        toast.success("Franchise added successfully");
+      } else {
+        /* =========================
        UPDATE
     ========================= */
-    else {
-      const { error } = await supabase
-        .from("franchises")
-        .update({
-          franchise_no: form.franchise_no.trim(),
-          status: form.status,
-          driver_id: form.driver_id,
-        })
-        .eq("id", data.id);
+        const { error } = await supabase
+          .from("franchises")
+          .update({
+            franchise_no: form.franchise_no.trim(),
+            status: form.status,
+            driver_id: form.driver_id,
+          })
+          .eq("id", data.id);
 
-      if (error) throw error;
+        if (error) throw error;
 
-      toast.success("Franchise updated successfully");
+        toast.success("Franchise updated successfully");
+      }
+
+      // ✅ Refresh List
+      await queryClient.invalidateQueries({
+        queryKey: ["franchises"],
+      });
+
+      onClose();
+    } catch (err: any) {
+      console.error("SAVE FRANCHISE ERROR:", err?.message);
+      console.error("FULL ERROR:", err);
+      toast.error(err?.message || "Failed to save franchise");
     }
-
-    // ✅ Refresh List
-    await queryClient.invalidateQueries({
-      queryKey: ["franchises"],
-    });
-
-    onClose();
-  } catch (err: any) {
-    console.error("SAVE FRANCHISE ERROR:", err?.message);
-    console.error("FULL ERROR:", err);
-    toast.error(err?.message || "Failed to save franchise");
   }
-}
-
 
   const inputClass =
     "w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400";
@@ -207,7 +207,6 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
           {/* Driver Select */}
           <div>
             <label className="text-sm font-semibold">Assign Driver</label>
-
             <select
               name="driver_id"
               value={form.driver_id}
@@ -218,8 +217,12 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
 
               {drivers.map((driver) => (
                 <option key={driver.id} value={driver.id}>
-                  {driver.first_name ?? ""} {driver.last_name ?? ""} — Unit{" "}
-                  {driver.unit_no ?? "N/A"}
+                  {driver.first_name ?? ""} {driver.last_name ?? ""} —{" "}
+                  {driver.driver_vehicles?.length
+                    ? `${driver.driver_vehicles.length} Unit${
+                        driver.driver_vehicles.length > 1 ? "s" : ""
+                      }`
+                    : "Unit N/A"}
                 </option>
               ))}
             </select>
@@ -231,13 +234,14 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
 
             <select
               name="status"
-              value={form.status}
+              value={form.status || ""}
               onChange={handleChange}
               className={inputClass}
+              required
             >
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="INACTIVE">INACTIVE</option>
-              <option value="SUSPENDED">SUSPENDED</option>
+              <option value="">Select Status</option>
+              <option value="New">New (N)</option>
+              <option value="Renew">Renew (R)</option>
             </select>
           </div>
         </div>
