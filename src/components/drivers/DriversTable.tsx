@@ -1,4 +1,14 @@
+import { useState } from "react";
 import Driver from "../item/Driver";
+
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 type Props = {
   drivers: any[];
@@ -6,8 +16,19 @@ type Props = {
 };
 
 export default function DriversTable({ drivers, onView }: Props) {
-  const expandedDrivers = drivers.map((driver) => {
-    const unitCount = Number(driver?.driver_applications?.[0]?.unit_count) || 1;
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(5);
+
+  const totalPages = Math.ceil(drivers.length / pageSize);
+
+  const paginatedDrivers = drivers.slice(
+    (page - 1) * pageSize,
+    page * pageSize
+  );
+
+  const expandedDrivers = paginatedDrivers.map((driver) => {
+    const unitCount =
+      Number(driver?.driver_applications?.[0]?.unit_count) || 1;
 
     return {
       ...driver,
@@ -20,44 +41,23 @@ export default function DriversTable({ drivers, onView }: Props) {
     <div className="overflow-x-auto border rounded-lg shadow bg-white">
       <table className="min-w-max w-full text-sm border-collapse table-auto">
         <thead className="bg-gray-100 text-gray-800 sticky top-0">
-          {/* HEADER ROW 1 */}
           <tr>
-            <th rowSpan={2} className="border px-3 py-3">
-              No.
-            </th>
-            <th rowSpan={2} className="border px-3 py-3">
-              Date Applied
-            </th>
+            <th rowSpan={2} className="border px-3 py-3">No.</th>
+            <th rowSpan={2} className="border px-3 py-3">Date Applied</th>
 
-            <th colSpan={2} className="border px-3 py-2 text-center">
-              Status
-            </th>
-            <th colSpan={3} className="border px-3 py-3 text-center">
-              Name
-            </th>
-            <th colSpan={4} className="border px-3 py-3 text-center">
-              Address
-            </th>
-            <th colSpan={6} className="border px-3 py-3 text-center">
-              Motor
-            </th>
-
-            <th colSpan={2} className="border px-3 py-3 text-center">
-              Unit
-            </th>
-            <th colSpan={2} className="border px-3 py-3 text-center">
-              Occupation
-            </th>
-            <th colSpan={3} className="border px-3 py-3 text-center">
-              Ownership
-            </th>
+            <th colSpan={2} className="border px-3 py-2 text-center">Status</th>
+            <th colSpan={3} className="border px-3 py-3 text-center">Name</th>
+            <th colSpan={4} className="border px-3 py-3 text-center">Address</th>
+            <th colSpan={6} className="border px-3 py-3 text-center">Motor</th>
+            <th colSpan={2} className="border px-3 py-3 text-center">Unit</th>
+            <th colSpan={2} className="border px-3 py-3 text-center">Occupation</th>
+            <th colSpan={3} className="border px-3 py-3 text-center">Ownership</th>
 
             <th rowSpan={2} className="border px-3 py-3 text-center w-[140px]">
               Actions
             </th>
           </tr>
 
-          {/* HEADER ROW 2 */}
           <tr>
             <th className="border text-xs py-1 text-center">New</th>
             <th className="border text-xs py-1 text-center">Renew</th>
@@ -103,12 +103,56 @@ export default function DriversTable({ drivers, onView }: Props) {
             <Driver
               key={driver.unique_row_id}
               driver={driver}
-              index={index}
+              index={(page - 1) * pageSize + index}
               onView={onView}
             />
           ))}
         </tbody>
       </table>
+
+      {/* Shadcn Pagination */}
+      <div className="flex justify-center mt-4">
+        <Pagination>
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (page > 1) setPage(page - 1);
+                }}
+              />
+            </PaginationItem>
+
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+              (pageNumber) => (
+                <PaginationItem key={pageNumber}>
+                  <PaginationLink
+                    href="#"
+                    isActive={page === pageNumber}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setPage(pageNumber);
+                    }}
+                  >
+                    {pageNumber}
+                  </PaginationLink>
+                </PaginationItem>
+              )
+            )}
+
+            <PaginationItem>
+              <PaginationNext
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (page < totalPages) setPage(page + 1);
+                }}
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      </div>
     </div>
   );
 }

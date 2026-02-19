@@ -92,10 +92,9 @@ export default function Franchise() {
 
         zone: address?.zone ?? "-",
         barangay: address?.barangay ?? "-",
-        city_province:
-          address?.municipal && address?.province
-            ? `${address.municipal}, ${address.province}`
-            : "-",
+        city: address?.municipal ?? "-",
+province: address?.province ?? "-",
+
 
         unit: row.unit_no ?? "-",
 

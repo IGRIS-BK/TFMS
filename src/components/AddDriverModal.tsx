@@ -188,12 +188,11 @@ export default function AddDriverModal({
       const { data, error } = await supabase
         .from("drivers")
         .insert({
-          id: user.id, // ⭐ REQUIRED FOR RLS + FK
+          user_id: user.id,  // ✔ correct
           first_name: form.first_name,
           middle_initial: form.middle_initial || null,
           last_name: form.last_name,
           occupation: form.occupation || null,
-          no: Date.now(),
         })
         .select()
         .single();

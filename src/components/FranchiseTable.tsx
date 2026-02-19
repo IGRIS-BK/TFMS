@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Modal from "@/components/ui/Modal";
 
 export type FranchiseRow = {
+  city: ReactNode;
+  province: ReactNode;
   unit_no: any;
   unit_count: any;
   id: string;
@@ -16,7 +18,6 @@ export type FranchiseRow = {
 
   zone: string;
   barangay: string;
-  city_province: string;
 
   unit: string;
 
@@ -85,8 +86,8 @@ export default function FranchiseTable({
 
               <th className="border text-xs px-2">Zone</th>
               <th className="border text-xs px-2">Brgy</th>
-              <th className="border text-xs px-2">City/Province</th>
-              <th className="border text-xs px-2">(DEFAULT)</th>
+              <th className="border text-xs px-2">City</th>
+              <th className="border text-xs px-2">Province</th>
 
               <th className="border text-xs px-2">Make</th>
               <th className="border text-xs px-2">Model</th>
@@ -140,8 +141,8 @@ export default function FranchiseTable({
 
                 <td className="border px-2">{row.zone}</td>
                 <td className="border px-2">{row.barangay}</td>
-                <td className="border px-2">{row.city_province}</td>
-                <td className="border px-2">(DEFAULT)</td>
+                <td className="border px-2">{row.city}</td>
+                <td className="border px-2">{row.province}</td>
 
                 <td className="border px-2 py-2 align-top text-xs text-center">
                   {row.vehicles?.length ? (
@@ -158,9 +159,7 @@ export default function FranchiseTable({
                   {row.vehicles?.length ? (
                     <div className="space-y-1">
                       {row.vehicles.map((v: any, i: number) => (
-                        <div key={i}>
-                          {v.make || "-"}
-                        </div>
+                        <div key={i}>{v.make || "-"}</div>
                       ))}
                     </div>
                   ) : (
@@ -280,8 +279,8 @@ export default function FranchiseTable({
                     <strong>Barangay:</strong> {selectedFranchise.barangay}
                   </p>
                   <p>
-                    <strong>City / Province:</strong>{" "}
-                    {selectedFranchise.city_province}
+                    <strong>City / Province:</strong> {selectedFranchise.city},{" "}
+                    {selectedFranchise.province}
                   </p>
                 </div>
               </div>
