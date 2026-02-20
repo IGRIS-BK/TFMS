@@ -36,29 +36,71 @@ export default function Dashboard() {
   }
 
   async function loadDashboardData() {
-    // FRANCHISES
-    const { data: franchiseData, count: franchiseCount } = await supabase
+    // =====================
+    // FRANCHISE COUNT
+    // =====================
+    const { count: franchiseCount, error: franchiseCountError } = await supabase
+      .from("franchises")
+      .select("*", { count: "exact", head: true });
+
+    if (franchiseCountError) {
+      console.error("Franchise count error:", franchiseCountError);
+    }
+
+    // =====================
+    // RECENT FRANCHISES
+    // =====================
+    const { data: franchiseData, error: franchiseError } = await supabase
       .from("franchises")
       .select(
-        `id, unit_no, status, date_applied, created_at, owners(full_name)`,
-        { count: "exact" },
+        `
+    id,
+    unit_no,
+    status,
+    created_at,
+    driver:drivers!franchises_driver_id_fkey (
+      id,
+      first_name,
+      last_name,
+      middle_initial
+    )
+  `,
       )
-      .order("date_applied", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(10);
+    console.log("FRANCHISE DATA:", franchiseData);
 
+    if (franchiseError) {
+      console.error("Franchise fetch error:", franchiseError);
+    }
+
+    // ✅ FORMAT FRANCHISES PROPERLY
+    const formattedFranchises = (franchiseData || []).map((f: any) => ({
+      ...f,
+      owners: [
+        {
+          full_name: f.driver
+            ? `${f.driver.last_name}, ${f.driver.first_name} ${f.driver.middle_initial || ""}`.trim()
+            : "Unknown",
+        },
+      ],
+    }));
+
+    // =====================
     // DRIVERS
+    // =====================
     const { data: driverData, error: driverError } = await supabase
       .from("drivers")
       .select(
         `
-    id,
-    first_name,
-    last_name,
-    middle_initial,
-    driver_applications (
-      date_applied
-    )
-  `,
+      id,
+      first_name,
+      last_name,
+      middle_initial,
+      driver_applications (
+        date_applied
+      )
+    `,
       )
       .order("date_applied", {
         foreignTable: "driver_applications",
@@ -70,23 +112,22 @@ export default function Dashboard() {
       console.error("Driver fetch error:", driverError);
     }
 
-    // FORMAT DRIVERS FOR DASHBOARD DISPLAY
-    const formattedDrivers = (driverData || []).map((d) => ({
+    const formattedDrivers = (driverData || []).map((d: any) => ({
       id: String(d.id),
       full_name:
         `${d.last_name}, ${d.first_name} ${d.middle_initial || ""}`.trim(),
       date_applied: d.driver_applications?.[0]?.date_applied || null,
     }));
 
-    // DRIVER COUNT
     const { count: driverCount } = await supabase
       .from("drivers")
       .select("*", { count: "exact", head: true });
 
+    // =====================
     // SET STATE
-    if (franchiseData) setRecentFranchises(franchiseData);
+    // =====================
+    setRecentFranchises(formattedFranchises); // ✅ FIXED
     setRecentDrivers(formattedDrivers);
-
     setTotalDrivers(driverCount || 0);
     setTotalFranchises(franchiseCount || 0);
   }

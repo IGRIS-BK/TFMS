@@ -47,25 +47,25 @@ export default function Franchise() {
 
   async function loadFranchises() {
     const { data, error } = await supabase.from("franchises").select(`
-        *,
-        driver:drivers!franchises_driver_id_fkey (
-          first_name,
-          last_name,
-          middle_initial,
-          driver_addresses (
-            zone,
-            barangay,
-            municipal,
-            province
-          ),
-          driver_vehicles (
-            make,
-            model,
-            chassis_no,
-            plate_no
-          )
-        )
-      `);
+  *,
+  driver:drivers!franchises_driver_id_fkey (
+    first_name,
+    last_name,
+    middle_initial,
+    driver_addresses (
+      zone,
+      barangay,
+      municipal,
+      province
+    )
+  ),
+  vehicle:driver_vehicles!franchises_vehicle_id_fkey (
+    make,
+    model,
+    chassis_no,
+    plate_no
+  )
+`);
 
     if (error) {
       console.error("Load error:", error);
@@ -75,7 +75,7 @@ export default function Franchise() {
     const formatted: TableFranchiseRow[] = (data ?? []).map((row: any) => {
       const driver = row.driver;
       const address = driver?.driver_addresses;
-
+      const vehicle = row.vehicle;
 
       return {
         id: row.id,
@@ -93,12 +93,18 @@ export default function Franchise() {
         zone: address?.zone ?? "-",
         barangay: address?.barangay ?? "-",
         city: address?.municipal ?? "-",
-province: address?.province ?? "-",
-
+        province: address?.province ?? "-",
 
         unit: row.unit_no ?? "-",
 
-        vehicles: driver?.driver_vehicles ?? [], // ✅ only pass vehicles
+        vehicle: vehicle
+        ? {
+            make: vehicle.make,
+            model: vehicle.model,
+            chassis_no: vehicle.chassis_no,
+            plate_no: vehicle.plate_no,
+          }
+        : null,
       };
     });
 
@@ -214,6 +220,7 @@ province: address?.province ?? "-",
           <p className="text-gray-500">
             View and manage all registered franchises.
           </p>
+
         </div>
 
         <button

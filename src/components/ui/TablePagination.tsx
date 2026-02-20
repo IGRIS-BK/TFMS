@@ -1,59 +1,71 @@
-import { useState } from "react"
 import {
   Pagination,
   PaginationContent,
-  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination"
 
-export function PaginationDemo() {
-  const [pageSize, setPageSize] = useState(5)
+type Props = {
+  page: number
+  pageSize: number
+  total: number
+  onPageChange: (page: number) => void
+  onPageSizeChange: (size: number) => void;
+}
+
+export default function TablePagination({
+  page,
+  pageSize,
+  total,
+  onPageChange,
+}: Props) {
+  const totalPages = Math.ceil(total / pageSize)
+
+  if (totalPages <= 1) return null
 
   return (
-    <div className="flex items-center justify-between">
-
-      {/* Page Size Selector */}
-      <div className="flex items-center gap-2">
-        <span className="text-sm">Rows per page:</span>
-        <select
-          value={pageSize}
-          onChange={(e) => setPageSize(Number(e.target.value))}
-          className="border rounded px-2 py-1 text-sm"
-        >
-          <option value={5}>5</option>
-          <option value={10}>10</option>
-          <option value={15}>15</option>
-        </select>
-      </div>
-
+    <div className="flex items-center justify-end mt-4">
       <Pagination>
         <PaginationContent>
+          {/* PREVIOUS */}
           <PaginationItem>
-            <PaginationPrevious href="#" />
+            <PaginationPrevious
+              onClick={() => {
+                if (page > 1) onPageChange(page - 1)
+              }}
+              className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+            />
           </PaginationItem>
+
+          {/* PAGE NUMBERS */}
+          {Array.from({ length: totalPages }, (_, i) => {
+            const pageNumber = i + 1
+            return (
+              <PaginationItem key={pageNumber}>
+                <PaginationLink
+                  isActive={page === pageNumber}
+                  onClick={() => onPageChange(pageNumber)}
+                  className="cursor-pointer"
+                >
+                  {pageNumber}
+                </PaginationLink>
+              </PaginationItem>
+            )
+          })}
+
+          {/* NEXT */}
           <PaginationItem>
-            <PaginationLink href="#">1</PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink href="#" isActive>
-              2
-            </PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink href="#">3</PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationEllipsis />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationNext href="#" />
+            <PaginationNext
+              onClick={() => {
+                if (page < totalPages) onPageChange(page + 1)
+              }}
+              className={page === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+            />
           </PaginationItem>
         </PaginationContent>
       </Pagination>
-
     </div>
   )
 }

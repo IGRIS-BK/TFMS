@@ -92,23 +92,15 @@ export default function Drivers() {
           Loading drivers...
         </div>
       ) : filteredDrivers.length === 0 ? (
-        <div className="text-center py-20 text-gray-400">
-          No drivers found.
-        </div>
+        <div className="text-center py-20 text-gray-400">No drivers found.</div>
       ) : (
         <div className="bg-white rounded-xl border p-4 shadow-sm">
-          <DriversTable
-            drivers={filteredDrivers}
-            onView={handleView}
-          />
+          <DriversTable drivers={filteredDrivers} onView={handleView} />
         </div>
       )}
 
       {/* VIEW MODAL */}
-      <Modal
-        isopen={!!viewDriver}
-        setonOpen={() => setViewDriver(null)}
-      >
+      <Modal isopen={!!viewDriver} setonOpen={() => setViewDriver(null)}>
         {viewDriver && (
           <div className="rounded-2xl overflow-hidden">
             {/* HEADER */}
@@ -129,7 +121,6 @@ export default function Drivers() {
 
             {/* BODY */}
             <div className="bg-gray-100 px-8 py-6 space-y-8 max-h-[75vh] overflow-y-auto">
-
               {/* DRIVER INFO */}
               <div>
                 <h3 className="text-md font-bold text-blue-900 mb-4">
@@ -193,13 +184,15 @@ export default function Drivers() {
                   <p>{viewDriver.driver_applications?.[0]?.sc_no || "-"}</p>
 
                   <p className="font-semibold">Units:</p>
-                  <p>{viewDriver.driver_applications?.[0]?.unit_count || "-"}</p>
+                  <p>
+                    {viewDriver.driver_applications?.[0]?.unit_count || "-"}
+                  </p>
 
                   <p className="font-semibold">Date Applied:</p>
                   <p>
                     {viewDriver.driver_applications?.[0]?.date_applied
                       ? new Date(
-                          viewDriver.driver_applications[0].date_applied
+                          viewDriver.driver_applications[0].date_applied,
                         ).toLocaleDateString()
                       : "-"}
                   </p>
@@ -214,24 +207,43 @@ export default function Drivers() {
                   Vehicle Information
                 </h3>
 
-                <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
-                  <p className="font-semibold">Make:</p>
-                  <p>{viewDriver.driver_vehicles?.[0]?.make || "-"}</p>
+                {viewDriver.driver_vehicles &&
+                viewDriver.driver_vehicles.length > 0 ? (
+                  viewDriver.driver_vehicles.map(
+                    (vehicle: any, index: number) => (
+                      <div
+                        key={index}
+                        className="mb-6 border rounded-lg p-4 bg-gray-50"
+                      >
+                        <h4 className="font-semibold text-sm text-gray-600 mb-3">
+                          Unit {index + 1}
+                        </h4>
 
-                  <p className="font-semibold">Model:</p>
-                  <p>{viewDriver.driver_vehicles?.[0]?.model || "-"}</p>
+                        <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
+                          <p className="font-semibold">Make:</p>
+                          <p>{vehicle.make || "-"}</p>
 
-                  <p className="font-semibold">Motor No:</p>
-                  <p>{viewDriver.driver_vehicles?.[0]?.motor_no || "-"}</p>
+                          <p className="font-semibold">Model:</p>
+                          <p>{vehicle.model || "-"}</p>
 
-                  <p className="font-semibold">Chassis No:</p>
-                  <p>{viewDriver.driver_vehicles?.[0]?.chassis_no || "-"}</p>
+                          <p className="font-semibold">Motor No:</p>
+                          <p>{vehicle.motor_no || "-"}</p>
 
-                  <p className="font-semibold">Plate No:</p>
-                  <p>{viewDriver.driver_vehicles?.[0]?.plate_no || "-"}</p>
-                </div>
+                          <p className="font-semibold">Chassis No:</p>
+                          <p>{vehicle.chassis_no || "-"}</p>
+
+                          <p className="font-semibold">Plate No:</p>
+                          <p>{vehicle.plate_no || "-"}</p>
+                        </div>
+                      </div>
+                    ),
+                  )
+                ) : (
+                  <p className="text-gray-500 text-sm">
+                    No vehicle information available.
+                  </p>
+                )}
               </div>
-
             </div>
           </div>
         )}
