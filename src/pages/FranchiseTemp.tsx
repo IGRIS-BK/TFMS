@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "../lib/supabaseClient";
 import FranchiseTable, {
   type FranchiseRow as TableFranchiseRow,
@@ -18,11 +18,11 @@ export default function Franchise() {
   const [drivers, setDrivers] = useState<DriverDB[]>([]);
   const [selected, setSelected] = useState<FranchiseDB | null>(null);
   const [open, setOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
   /* ================= STATUS UPDATE ================= */
 
   const updateStatus = async (id: string, status: "New" | "Renew") => {
-    // 🔥 convert UI value to DB value
     const dbValue = status === "New" ? "N" : "R";
 
     const { error } = await supabase
@@ -35,37 +35,32 @@ export default function Franchise() {
       return;
     }
 
-    // update UI state using UI value
-    setFranchises((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: dbValue } : item,
-      ),
-    );
+    await loadFranchises();
   };
 
   /* ================= LOAD FRANCHISES ================= */
 
   async function loadFranchises() {
     const { data, error } = await supabase.from("franchises").select(`
-  *,
-  driver:drivers!franchises_driver_id_fkey (
-    first_name,
-    last_name,
-    middle_initial,
-    driver_addresses (
-      zone,
-      barangay,
-      municipal,
-      province
-    )
-  ),
-  vehicle:driver_vehicles!franchises_vehicle_id_fkey (
-    make,
-    model,
-    chassis_no,
-    plate_no
-  )
-`);
+      *,
+      driver:drivers!franchises_driver_id_fkey (
+        first_name,
+        last_name,
+        middle_initial,
+        driver_addresses (
+          zone,
+          barangay,
+          municipal,
+          province
+        )
+      ),
+      vehicle:driver_vehicles!franchises_vehicle_id_fkey (
+        make,
+        model,
+        chassis_no,
+        plate_no
+      )
+    `);
 
     if (error) {
       console.error("Load error:", error);
@@ -86,6 +81,10 @@ export default function Franchise() {
         unit_no: row.unit_no ?? null,
         unit_count: row.unit_count ?? null,
 
+        // ✅ ADD THESE TWO
+        created_at: row.created_at ?? null,
+        expires_at: row.expires_at ?? null,
+
         last_name: driver?.last_name ?? "-",
         first_name: driver?.first_name ?? "-",
         middle_initial: driver?.middle_initial ?? "-",
@@ -98,13 +97,13 @@ export default function Franchise() {
         unit: row.unit_no ?? "-",
 
         vehicle: vehicle
-        ? {
-            make: vehicle.make,
-            model: vehicle.model,
-            chassis_no: vehicle.chassis_no,
-            plate_no: vehicle.plate_no,
-          }
-        : null,
+          ? {
+              make: vehicle.make,
+              model: vehicle.model,
+              chassis_no: vehicle.chassis_no,
+              plate_no: vehicle.plate_no,
+            }
+          : null,
       };
     });
 
@@ -131,6 +130,31 @@ export default function Franchise() {
     loadDrivers();
     loadFranchises();
   }, []);
+
+  /* ================= SEARCH FILTER ================= */
+
+  const filteredFranchises = useMemo(() => {
+    if (!franchises?.length) return [];
+
+    const lowerSearch = searchTerm.toLowerCase();
+
+    return franchises.filter((franchise) => {
+      const franchiseNo = (franchise.franchise_no || "").toLowerCase();
+      const scNo = (franchise.sc_no || "").toLowerCase();
+      const status = (franchise.status || "").toLowerCase();
+
+      const driverName = `${franchise.first_name || ""} ${
+        franchise.last_name || ""
+      }`.toLowerCase();
+
+      return (
+        franchiseNo.includes(lowerSearch) ||
+        scNo.includes(lowerSearch) ||
+        status.includes(lowerSearch) ||
+        driverName.includes(lowerSearch)
+      );
+    });
+  }, [franchises, searchTerm]);
 
   /* ================= EDIT ================= */
 
@@ -220,7 +244,6 @@ export default function Franchise() {
           <p className="text-gray-500">
             View and manage all registered franchises.
           </p>
-
         </div>
 
         <button
@@ -228,14 +251,34 @@ export default function Franchise() {
             setSelected(null);
             setOpen(true);
           }}
-          className="px-4 py-2 bg-black text-white rounded"
+          className="bg-black text-white font-medium text-sm px-3 py-1.5 rounded-md hover:opacity-90 transition"
         >
           Add Franchise
         </button>
       </div>
 
+      {/* 🔎 SEARCH BAR */}
+      <div className="flex justify-between items-center">
+        <div className="relative w-full max-w-md">
+          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+            🔍
+          </span>
+
+          <input
+            type="text"
+            placeholder="Search franchise..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 rounded-full border border-gray-300 
+                 bg-white shadow-sm 
+                 focus:outline-none focus:ring-2 focus:ring-black focus:border-black
+                 transition-all duration-200"
+          />
+        </div>
+      </div>
+
       <FranchiseTable
-        franchises={franchises}
+        franchises={filteredFranchises}
         onEdit={handleEdit}
         onDelete={handleDelete}
         onStatusChange={updateStatus}

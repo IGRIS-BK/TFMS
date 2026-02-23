@@ -10,9 +10,9 @@ type AddDriverModalProps = {
 };
 
 const ZONES = {
-  North: ["Bahi", "Dili"],
-  Central: ["Brgy Uno", "Tiguion"],
-  South: ["Mat Gasan", "Antipolo"],
+  North: ["Bahi", "Masiga", "Mangiliol", "Tapuyan", "Libtangin", "Pangi", "Dili"],
+  Central: ["Brgy Uno", "Brgy Dos", "Brgy Tres", "Tiguion"],
+  South: ["Mat Gasan", "Mahunig", "Banot", "Bachao Ibaba", "Bachao Ilaya", "Tabionan", "Bognuyan", "Bacongbacong", "Pinggan", "Dawis", "Banuyo", "Antipolo"],
 } as const;
 
 type ZoneKey = keyof typeof ZONES | "";

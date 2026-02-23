@@ -41,38 +41,6 @@ export default function LoginPage() {
     setLoading(false)
   }
 
-  const handleGoogleLogin = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) setError(error.message);
-  };
-
-  const handleSignUp = async () => {
-    if (!email || !password) {
-      alert("Please enter email and password to sign up.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signUp({ email, password });
-      if (error) {
-        alert("Sign-up failed: " + error.message);
-      } else {
-        alert("Sign-up successful! Check your email to confirm.");
-        setEmail("");
-        setPassword("");
-      }
-      console.log("Sign-up response:", data, error);
-    } catch (err) {
-      console.error("Unexpected error:", err);
-      alert("An unexpected error occurred during sign-up.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 px-4">
@@ -84,7 +52,7 @@ export default function LoginPage() {
           <CardTitle className="text-2xl font-bold text-gray-900">
             Welcome Back
           </CardTitle>
-          <CardDescription className="text-gray-500">
+          <CardDescription className="text-2xl font-bold text-gray-900">
             Sign in to your account
           </CardDescription>
         </CardHeader>
@@ -151,34 +119,11 @@ export default function LoginPage() {
               {loading ? "Signing in..." : "Sign In"}
             </Button>
 
-            {/* GOOGLE */}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full flex gap-2 justify-center border-gray-300 hover:bg-gray-50"
-              onClick={handleGoogleLogin}
-            >
-              <img
-                src="https://www.svgrepo.com/show/475656/google-color.svg"
-                className="h-5 w-5"
-              />
-              Sign in with Google
-            </Button>
-
+            
           </CardFooter>
         </form>
 
-        {/* SIGN UP */}
-        <div className="p-4 text-center text-sm text-gray-500">
-          Don’t have an account?{" "}
-          <button
-            type="button"
-            onClick={handleSignUp}
-            className="text-blue-600 font-medium hover:underline"
-          >
-            Sign Up
-          </button>
-        </div>
+        
 
       </Card>
 

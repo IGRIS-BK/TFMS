@@ -27,7 +27,7 @@ export type Franchises = {
   id: string;
   created_at: string | null;
   driver_id: string;
-  franchise_no: string | null; // ✅ correct column
+  franchise_no: string | null;
   sc_no: string | null;
   status: string | null;
   unit_count: number | null;
@@ -70,19 +70,20 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
   ========================= */
   useEffect(() => {
     if (data) {
+      // Prefill form with existing franchise info
       setForm({
         franchise_no: data.franchise_no?.toString() ?? "",
         status: data.status ?? "ACTIVE",
         driver_id: data.driver_id ?? "",
-        vehicle_id: data.vehicle_id ?? "",
+        vehicle_id: data.vehicle_id ?? "", // prefill vehicle
       });
 
+      // Load vehicles for the driver
       if (data.driver_id) {
         loadVehicles(data.driver_id);
       }
     }
   }, [data]);
-
   /* =========================
      LOAD VEHICLES
   ========================= */
@@ -114,7 +115,7 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
       loadVehicles(value);
       setForm((prev) => ({
         ...prev,
-        vehicle_id: "",
+        vehicle_id: "", // reset selected vehicle when driver changes
       }));
     }
   }
@@ -159,7 +160,6 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
       // CREATE NEW FRANCHISE
       // ===============================
       if (!data) {
-        // 🔥 Count existing franchises of this driver
         const { count, error: countError } = await supabase
           .from("franchises")
           .select("*", { count: "exact", head: true })
@@ -169,7 +169,6 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
 
         const currentCount = count ?? 0;
 
-        // 🚫 Limit to 2 franchises per driver
         if (currentCount >= 2) {
           toast.error("Driver can only have maximum of 2 units");
           return;
@@ -177,24 +176,33 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
 
         const nextUnit = currentCount + 1;
 
+        const createdAt = new Date();
+        const expiresAt = new Date(createdAt);
+        expiresAt.setFullYear(expiresAt.getFullYear() + 3);
+
         const { error } = await supabase.from("franchises").insert({
           franchise_no: form.franchise_no.trim(),
           status: form.status,
           driver_id: form.driver_id,
-          vehicle_id: form.vehicle_id, // 🔥 THIS MUST EXIST
+          vehicle_id: form.vehicle_id,
           unit_count: nextUnit,
           unit_no: `Unit ${nextUnit}`,
+          created_at: createdAt.toISOString(),
+          expires_at: expiresAt.toISOString(),
         });
 
         if (error) throw error;
 
         toast.success("Franchise added successfully");
       }
-
       // ===============================
       // UPDATE EXISTING FRANCHISE
       // ===============================
       else {
+        const updatedAt = new Date();
+        const newExpiresAt = new Date(updatedAt);
+        newExpiresAt.setFullYear(newExpiresAt.getFullYear() + 3);
+
         const { error } = await supabase
           .from("franchises")
           .update({
@@ -202,6 +210,10 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
             status: form.status,
             driver_id: form.driver_id,
             vehicle_id: form.vehicle_id,
+            created_at: updatedAt.toISOString(), // update creation date
+            expires_at: newExpiresAt.toISOString(), // update expiration date
+            unit_no: data.unit_no,
+            unit_count: data.unit_count,
           })
           .eq("id", data.id);
 
@@ -210,10 +222,7 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
         toast.success("Franchise updated successfully");
       }
 
-      await queryClient.invalidateQueries({
-        queryKey: ["franchises"],
-      });
-
+      await queryClient.invalidateQueries({ queryKey: ["franchises"] });
       onClose();
     } catch (err: any) {
       console.error("SAVE FRANCHISE ERROR:", err?.message);
@@ -272,7 +281,6 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
               className={inputClass}
             >
               <option value="">Select Driver</option>
-
               {drivers.map((driver) => (
                 <option key={driver.id} value={driver.id}>
                   {driver.first_name ?? ""} {driver.last_name ?? ""} —{" "}
@@ -298,7 +306,6 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
                 required
               >
                 <option value="">Select Unit</option>
-
                 {vehicles.map((vehicle) => (
                   <option key={vehicle.id} value={vehicle.id}>
                     {vehicle.make} {vehicle.model} — {vehicle.plate_no}
@@ -311,7 +318,6 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
           {/* Status */}
           <div>
             <label className="text-sm font-semibold">Status</label>
-
             <select
               name="status"
               value={form.status}
@@ -333,7 +339,6 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
           >
             Cancel
           </button>
-
           <button
             onClick={handleSave}
             className="px-4 py-1.5 text-sm rounded bg-blue-600 text-white font-medium hover:bg-blue-700"

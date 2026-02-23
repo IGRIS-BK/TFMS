@@ -93,6 +93,8 @@ export async function getFranchises() {
       id,
       franchise_no,
       status,
+      created_at,
+      expires_at,
       drivers (
         first_name,
         last_name,

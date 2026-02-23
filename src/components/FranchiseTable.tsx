@@ -1,17 +1,20 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Modal from "@/components/ui/Modal";
 import TablePagination from "@/components/ui/TablePagination";
 
 export type FranchiseRow = {
-  city: ReactNode;
-  province: ReactNode;
-  unit_no: any;
-  unit_count: any;
   id: string;
   driver_id: string | null;
 
+  sc_no: string;
   franchise_no: string;
   status: string;
+
+  created_at: string | null;
+  expires_at: string | null;
+
+  unit_no: string | null;
+  unit_count: number | null;
 
   last_name: string;
   first_name: string;
@@ -19,10 +22,12 @@ export type FranchiseRow = {
 
   zone: string;
   barangay: string;
+  city: string;
+  province: string;
 
   unit: string;
 
-  vehicle?: {
+  vehicle: {
     make: string | null;
     model: string | null;
     chassis_no: string | null;
@@ -37,6 +42,18 @@ type Props = {
   onStatusChange: (id: string, status: "New" | "Renew") => void;
 };
 
+function formatDateOnly(date: string | null): string {
+  if (!date) return "-";
+  return new Date(date).toISOString().split("T")[0];
+}
+
+function getExpirationDate(createdAt: string | null): string {
+  if (!createdAt) return "-";
+  const date = new Date(createdAt);
+  date.setFullYear(date.getFullYear() + 3);
+  return date.toISOString().split("T")[0];
+}
+
 export default function FranchiseTable({
   franchises,
   onEdit,
@@ -46,9 +63,8 @@ export default function FranchiseTable({
     useState<FranchiseRow | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // ✅ PAGINATION STATE (UPDATED)
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15); // dynamic now
+  const [pageSize, setPageSize] = useState(10);
 
   const total = franchises.length;
   const totalPages = Math.ceil(total / pageSize);
@@ -63,15 +79,21 @@ export default function FranchiseTable({
 
   return (
     <>
-      <div className="overflow-x-auto border rounded-lg shadow bg-white">
+      <div className="overflow-x-auto border border-gray-200 rounded-xl shadow-sm bg-white p-2">
         <table className="min-w-max w-full text-sm border-collapse table-auto">
           <thead className="bg-gray-100 text-gray-800 sticky top-0">
             <tr>
               <th rowSpan={2} className="border px-3 py-2">
                 Franchise No.
               </th>
+              <th rowSpan={2} className="border px-3 py-2 text-center">
+                Date Created
+              </th>
+              <th rowSpan={2} className="border px-3 py-2 text-center">
+                Expiration
+              </th>
               <th rowSpan={2} className="border px-3 py-2">
-                Stat (N/R)
+                Stat (N/R/E)
               </th>
               <th colSpan={3} className="border px-3 py-2 text-center">
                 Name
@@ -110,94 +132,135 @@ export default function FranchiseTable({
           <tbody>
             {paginatedData.length === 0 && (
               <tr className="text-center text-gray-400">
-                <td colSpan={15} className="border py-6">
+                <td colSpan={17} className="border py-6">
                   No franchise records found.
                 </td>
               </tr>
             )}
 
-            {paginatedData.map((row) => (
-              <tr key={row.id} className="hover:bg-gray-50">
-                <td className="border px-2 py-1">{row.franchise_no}</td>
-
-                <td className="border text-center space-x-3">
-                  <span
-                    className={`inline-flex items-center justify-center w-4 h-4 border rounded 
-                      ${
-                        row.status === "New"
-                          ? "bg-green-600 border-green-600"
-                          : "border-gray-400"
-                      }`}
-                  >
-                    {row.status === "New" && (
-                      <span className="text-white text-xs font-bold">✓</span>
+            {paginatedData.map((row) => {
+              return (
+                <tr key={row.id} className="hover:bg-gray-50">
+                  <td className="border px-2 py-1">{row.franchise_no}</td>
+                  <td className="border px-2 text-xs text-center">
+                    {formatDateOnly(row.created_at)}
+                  </td>
+                  <td className="border px-2 text-xs text-center">
+                    {formatDateOnly(
+                      row.expires_at ?? getExpirationDate(row.created_at),
                     )}
-                  </span>
-                  <span>N</span>
+                  </td>
 
-                  <span
-                    className={`inline-flex items-center justify-center w-4 h-4 border rounded
-                      ${
-                        row.status === "Renew"
-                          ? "bg-green-600 border-green-600"
-                          : "border-gray-400"
-                      }`}
-                  >
-                    {row.status === "Renew" && (
-                      <span className="text-white text-xs font-bold">✓</span>
-                    )}
-                  </span>
-                  <span>R</span>
-                </td>
+                  {/* ✅ Updated Status */}
+                  <td className="border text-center space-x-3">
+                    {(() => {
+                      const expiry =
+                        row.expires_at ?? getExpirationDate(row.created_at);
+                      const isExpired =
+                        !!expiry &&
+                        new Date(expiry).getTime() < new Date().getTime();
 
-                <td className="border px-2">{row.last_name}</td>
-                <td className="border px-2">{row.first_name}</td>
-                <td className="border px-2">{row.middle_initial}</td>
+                      return (
+                        <>
+                          {/* N */}
+                          <span
+                            className={`inline-flex items-center justify-center w-4 h-4 border rounded 
+            ${
+              row.status === "New" && !isExpired
+                ? "bg-green-600 border-green-600"
+                : "border-gray-400"
+            }`}
+                          >
+                            {row.status === "New" && !isExpired && (
+                              <span className="text-white text-xs font-bold">
+                                ✓
+                              </span>
+                            )}
+                          </span>
+                          <span>N</span>
 
-                <td className="border px-2">{row.zone}</td>
-                <td className="border px-2">{row.barangay}</td>
-                <td className="border px-2">{row.city}</td>
-                <td className="border px-2">{row.province}</td>
+                          {/* R */}
+                          <span
+                            className={`inline-flex items-center justify-center w-4 h-4 border rounded
+            ${
+              row.status === "Renew" && !isExpired
+                ? "bg-green-600 border-green-600"
+                : "border-gray-400"
+            }`}
+                          >
+                            {row.status === "Renew" && !isExpired && (
+                              <span className="text-white text-xs font-bold">
+                                ✓
+                              </span>
+                            )}
+                          </span>
+                          <span>R</span>
 
-                <td className="border px-2 py-2 text-center text-xs">
-                  {row.unit_no ?? "-"}
-                </td>
+                          {/* E */}
+                          <span
+                            className={`inline-flex items-center justify-center w-4 h-4 border rounded
+            ${isExpired ? "bg-red-600 border-red-600" : "border-gray-400"}`}
+                          >
+                            {isExpired && (
+                              <span className="text-white text-xs font-bold">
+                                ✓
+                              </span>
+                            )}
+                          </span>
+                          <span>E</span>
+                        </>
+                      );
+                    })()}
+                  </td>
 
-                <td className="border px-2 text-xs">
-                  {row.vehicle?.make ?? "-"}
-                </td>
-                <td className="border px-2 text-xs">
-                  {row.vehicle?.model ?? "-"}
-                </td>
-                <td className="border px-2 text-xs">
-                  {row.vehicle?.chassis_no ?? "-"}
-                </td>
-                <td className="border px-2 text-xs">
-                  {row.vehicle?.plate_no ?? "-"}
-                </td>
+                  <td className="border px-2">{row.last_name}</td>
+                  <td className="border px-2">{row.first_name}</td>
+                  <td className="border px-2">{row.middle_initial}</td>
 
-                <td className="border px-2 text-center space-x-2">
-                  <button
-                    onClick={() => handleView(row)}
-                    className="bg-blue-500 text-white px-3 py-1 rounded text-xs"
-                  >
-                    View
-                  </button>
+                  <td className="border px-2">{row.zone}</td>
+                  <td className="border px-2">{row.barangay}</td>
+                  <td className="border px-2">{row.city}</td>
+                  <td className="border px-2">{row.province}</td>
 
-                  <button
-                    onClick={() => onDelete(row.id)}
-                    className="bg-red-500 text-white px-3 py-1 rounded text-xs"
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
+                  <td className="border px-2 py-2 text-center text-xs">
+                    {row.unit_no ?? "-"}
+                  </td>
+
+                  <td className="border px-2 text-xs">
+                    {row.vehicle?.make ?? "-"}
+                  </td>
+                  <td className="border px-2 text-xs">
+                    {row.vehicle?.model ?? "-"}
+                  </td>
+                  <td className="border px-2 text-xs">
+                    {row.vehicle?.chassis_no ?? "-"}
+                  </td>
+                  <td className="border px-2 text-xs">
+                    {row.vehicle?.plate_no ?? "-"}
+                  </td>
+
+                  <td className="border px-2 text-center space-x-2">
+                    <button
+                      onClick={() => handleView(row)}
+                      className="bg-blue-500 text-white px-3 py-1 rounded text-xs"
+                    >
+                      View
+                    </button>
+
+                    <button
+                      onClick={() => onDelete(row.id)}
+                      className="bg-red-500 text-white px-3 py-1 rounded text-xs"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
-      {/* ✅ PAGINATION UI */}
       {totalPages > 0 && (
         <div className="mt-4">
           <TablePagination
@@ -231,6 +294,20 @@ export default function FranchiseTable({
             </div>
 
             <div className="px-6 py-6 space-y-6 text-sm">
+              {/* ✅ Franchise Dates */}
+              <div>
+                <h3 className="text-blue-800 font-semibold text-lg mb-3">
+                  Franchise Information
+                </h3>
+                <p>
+                  <strong>Date Created:</strong>{" "}
+                  {formatDateOnly(selectedFranchise.created_at)}
+                </p>
+                <p>
+                  <strong>Expiration:</strong>{" "}
+                  {formatDateOnly(selectedFranchise.expires_at)}
+                </p>
+              </div>
               <div>
                 <h3 className="text-blue-800 font-semibold text-lg mb-3">
                   Vehicle Information

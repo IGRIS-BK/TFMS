@@ -61,7 +61,7 @@ export default function Drivers() {
             setEditingDriver(null);
             setOpen(true);
           }}
-          className="shadow-lg"
+          className="shadow-[0_10px_25px_-5px_rgba(156,213,255,0.8),0_6px_10px_-4px_rgba(156,213,255,0.5)] rounded-lg p-6"
         >
           <Plus className="mr-2 h-4 w-4" />
           Add New Driver
@@ -69,10 +69,17 @@ export default function Drivers() {
       </div>
 
       {/* SEARCH */}
-      <div className="relative max-w-lg">
-        <Search className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
+      <div className="relative max-w-lg w-full">
+        {/* Search Icon */}
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+
+        {/* Input Field */}
         <Input
-          className="pl-10 h-11 bg-white shadow-sm border-gray-200"
+          className="pl-10 pr-4 h-11 w-full rounded-full border border-gray-300 
+               bg-white shadow-sm 
+               placeholder-gray-400 
+               focus:outline-none focus:ring-2 focus:ring-black focus:border-black
+               transition-all duration-200 hover:shadow-md"
           placeholder="Search by name or license number..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
