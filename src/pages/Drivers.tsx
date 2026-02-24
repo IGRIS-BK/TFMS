@@ -9,11 +9,23 @@ import Modal from "@/components/ui/Modal";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+
 export default function Drivers() {
   const [searchTerm, setSearchTerm] = useState("");
   const [open, setOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<any | null>(null);
   const [viewDriver, setViewDriver] = useState<any | null>(null);
+
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
 
   const {
     data: drivers = [],
@@ -43,6 +55,13 @@ export default function Drivers() {
     });
   }, [drivers, searchTerm]);
 
+  const totalPages = Math.ceil(filteredDrivers.length / pageSize);
+
+  const paginatedDrivers = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filteredDrivers.slice(start, start + pageSize);
+  }, [filteredDrivers, page]);
+
   return (
     <div className="min-h-screen bg-gray-50 p-6 md:p-10 space-y-6">
       {/* HEADER */}
@@ -70,10 +89,8 @@ export default function Drivers() {
 
       {/* SEARCH */}
       <div className="relative max-w-lg w-full">
-        {/* Search Icon */}
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
 
-        {/* Input Field */}
         <Input
           className="pl-10 pr-4 h-11 w-full rounded-full border border-gray-300 
                bg-white shadow-sm 
@@ -82,7 +99,10 @@ export default function Drivers() {
                transition-all duration-200 hover:shadow-md"
           placeholder="Search by name or license number..."
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setPage(1); // reset page when searching
+          }}
         />
       </div>
 
@@ -101,9 +121,59 @@ export default function Drivers() {
       ) : filteredDrivers.length === 0 ? (
         <div className="text-center py-20 text-gray-400">No drivers found.</div>
       ) : (
-        <div className="bg-white rounded-xl border p-4 shadow-sm">
-          <DriversTable drivers={filteredDrivers} onView={handleView} />
-        </div>
+        <>
+          <div className="bg-white rounded-xl border p-4 shadow-sm">
+            <DriversTable
+              drivers={paginatedDrivers}
+              onView={handleView}
+              startIndex={(page - 1) * pageSize}
+            />
+          </div>
+
+          {/* PAGINATION (now here) */}
+          <div className="flex justify-center mt-4">
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (page > 1) setPage(page - 1);
+                    }}
+                  />
+                </PaginationItem>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (pageNumber) => (
+                    <PaginationItem key={pageNumber}>
+                      <PaginationLink
+                        href="#"
+                        isActive={page === pageNumber}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setPage(pageNumber);
+                        }}
+                      >
+                        {pageNumber}
+                      </PaginationLink>
+                    </PaginationItem>
+                  )
+                )}
+
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (page < totalPages) setPage(page + 1);
+                    }}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        </>
       )}
 
       {/* VIEW MODAL */}
@@ -113,6 +183,13 @@ export default function Drivers() {
             {/* HEADER */}
             <div className="bg-gradient-to-r from-blue-900 to-blue-700 text-white px-6 py-4 flex justify-between items-center">
               <h2 className="text-xl font-semibold">Driver Details</h2>
+              {/* Print PDF */}
+              <button
+                onClick={() => window.print()}
+                className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
+              >
+                Print PDF
+              </button>
 
               <button
                 onClick={() => {
@@ -127,7 +204,7 @@ export default function Drivers() {
             </div>
 
             {/* BODY */}
-            <div className="bg-gray-100 px-8 py-6 space-y-8 max-h-[75vh] overflow-y-auto">
+            <div id="print-area" className="bg-gray-100 px-8 py-6 space-y-8 max-h-[75vh] overflow-y-auto">
               {/* DRIVER INFO */}
               <div>
                 <h3 className="text-md font-bold text-blue-900 mb-4">

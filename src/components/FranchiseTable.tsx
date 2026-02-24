@@ -282,6 +282,14 @@ export default function FranchiseTable({
             <div className="bg-gradient-to-r from-blue-800 to-blue-600 text-white px-6 py-4 flex justify-between items-center rounded-t-xl">
               <h2 className="text-xl font-semibold">Franchise Details</h2>
 
+              {/* Print PDF */}
+              <button
+                onClick={() => window.print()}
+                className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
+              >
+                Print PDF
+              </button>
+
               <button
                 onClick={() => {
                   onEdit(selectedFranchise);
@@ -293,12 +301,16 @@ export default function FranchiseTable({
               </button>
             </div>
 
-            <div className="px-6 py-6 space-y-6 text-sm">
+            <div id="print-area" className="px-6 py-6 space-y-6 text-sm">
               {/* ✅ Franchise Dates */}
               <div>
                 <h3 className="text-blue-800 font-semibold text-lg mb-3">
                   Franchise Information
                 </h3>
+                <p>
+                  <strong>Franchise No:</strong>{" "}
+                  {selectedFranchise.franchise_no}
+                </p>
                 <p>
                   <strong>Date Created:</strong>{" "}
                   {formatDateOnly(selectedFranchise.created_at)}
@@ -306,6 +318,20 @@ export default function FranchiseTable({
                 <p>
                   <strong>Expiration:</strong>{" "}
                   {formatDateOnly(selectedFranchise.expires_at)}
+                </p>
+                <p>
+                  <strong>Status:</strong> {selectedFranchise.status}
+                </p>
+                <p>
+                  <strong>Name:</strong> {selectedFranchise.last_name},{" "}
+                  {selectedFranchise.first_name}{" "}
+                  {selectedFranchise.middle_initial}
+                </p>
+
+                <p>
+                  <strong>Address:</strong> {selectedFranchise.zone},{" "}
+                  {selectedFranchise.barangay}, {selectedFranchise.city},{" "}
+                  {selectedFranchise.province}
                 </p>
               </div>
               <div>
