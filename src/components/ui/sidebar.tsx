@@ -1,20 +1,26 @@
-import { useState } from "react"
-import { useNavigate, useLocation } from "react-router-dom"
-import { supabase } from "../../lib/supabaseClient"
-import { LayoutDashboard, LogOut, Menu, Users, Store } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { supabase } from "../../lib/supabaseClient";
+import { LayoutDashboard, LogOut, Menu, Users, Store } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function Sidebar() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [collapsed, setCollapsed] = useState(false)
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
 
   async function logout() {
-    await supabase.auth.signOut()
-    navigate("/login")
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error("Logout failed:", error.message);
+      return;
+    }
+
+    navigate("/login");
   }
 
-  const isActive = (path: string) => location.pathname === path
+  const isActive = (path: string) => location.pathname === path;
 
   return (
     <aside
@@ -44,7 +50,6 @@ export default function Sidebar() {
 
       {/* NAV */}
       <nav className="flex flex-col gap-2 px-3 py-4 flex-1 overflow-y-auto">
-
         {/* Dashboard */}
         <Button
           variant="ghost"
@@ -92,7 +97,6 @@ export default function Sidebar() {
           <Store className="h-5 w-5" />
           {!collapsed && "Franchise Records"}
         </Button>
-
       </nav>
 
       {/* LOGOUT */}
@@ -107,5 +111,5 @@ export default function Sidebar() {
         </Button>
       </div>
     </aside>
-  )
+  );
 }
