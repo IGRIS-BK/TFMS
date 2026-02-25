@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { supabase } from "../lib/supabase";
 import FranchiseTable, {
   type FranchiseRow as TableFranchiseRow,
 } from "../components/FranchiseTable";
@@ -19,6 +19,7 @@ export default function Franchise() {
   const [selected, setSelected] = useState<FranchiseDB | null>(null);
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  
 
   /* ================= STATUS UPDATE ================= */
 
@@ -55,6 +56,7 @@ export default function Franchise() {
         )
       ),
       vehicle:driver_vehicles!franchises_vehicle_id_fkey (
+        id,
         make,
         model,
         chassis_no,
@@ -98,6 +100,7 @@ export default function Franchise() {
 
         vehicle: vehicle
           ? {
+              id: vehicle.id,
               make: vehicle.make,
               model: vehicle.model,
               chassis_no: vehicle.chassis_no,
@@ -166,7 +169,8 @@ export default function Franchise() {
       driver_id: row.driver_id,
       unit_no: row.unit_no,
       unit_count: row.unit_count,
-      created_at: null,
+      vehicle_id: row.vehicle?.id ?? null, // ✅ THIS IS THE IMPORTANT FIX
+      created_at: row.created_at ?? null,
     } as unknown as FranchiseDB);
 
     setOpen(true);
@@ -290,6 +294,7 @@ export default function Franchise() {
           drivers={drivers}
           onClose={() => setOpen(false)}
           onSave={handleSave}
+          reloadFranchises={loadFranchises}
         />
       )}
     </div>

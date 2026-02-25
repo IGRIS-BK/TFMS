@@ -1,5 +1,5 @@
 import type { Database } from "./database.types"
-import supabase from "./supabase"
+import { supabase } from "./supabase"
 
 export const drivers = async () => {
   const { data, error } = await supabase

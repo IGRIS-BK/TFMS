@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { supabase } from "../lib/supabase";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "./ui/input";
 
 /* =========================
@@ -22,7 +21,6 @@ export type Drivers = {
     chassis_no: string | null;
   }[];
 };
-
 export type Franchises = {
   id: string;
   created_at: string | null;
@@ -35,20 +33,28 @@ export type Franchises = {
   vehicle_id?: string | null;
 };
 
+export type FranchiseWithExpiry = Franchises & {
+  expires_at?: string | null;
+};
+
 type Props = {
-  data?: Franchises | null;
+  data?: FranchiseWithExpiry | null; // ✅ includes expires_at
   drivers: Drivers[];
   onClose: () => void;
-  onSave: (updated: Franchises) => Promise<void>;
+  onSave: (updated: FranchiseWithExpiry) => Promise<void>; // ✅ includes expires_at
+  reloadFranchises: () => Promise<void>;
 };
 
 /* =========================
    COMPONENT
 ========================= */
 
-export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
-  const queryClient = useQueryClient();
-
+export default function AddFranchiseModal({
+  data,
+  drivers,
+  onClose,
+  reloadFranchises,
+}: Props) {
   const [form, setForm] = useState({
     franchise_no: "",
     status: "ACTIVE",
@@ -199,30 +205,35 @@ export default function AddFranchiseModal({ data, drivers, onClose }: Props) {
       // UPDATE EXISTING FRANCHISE
       // ===============================
       else {
-        const updatedAt = new Date();
-        const newExpiresAt = new Date(updatedAt);
-        newExpiresAt.setFullYear(newExpiresAt.getFullYear() + 3);
+        const updateData: any = {
+          franchise_no: form.franchise_no.trim(),
+          status: form.status,
+          driver_id: form.driver_id,
+          vehicle_id: form.vehicle_id,
+          unit_no: data.unit_no,
+          unit_count: data.unit_count,
+        };
+
+        // ✅ If status is Renew, reset created_at and expires_at
+        if (form.status === "Renew") {
+          const now = new Date();
+          updateData.created_at = now.toISOString();
+
+          const newExpires = new Date(now);
+          newExpires.setFullYear(newExpires.getFullYear() + 3);
+          updateData.expires_at = newExpires.toISOString();
+        }
 
         const { error } = await supabase
           .from("franchises")
-          .update({
-            franchise_no: form.franchise_no.trim(),
-            status: form.status,
-            driver_id: form.driver_id,
-            vehicle_id: form.vehicle_id,
-            created_at: updatedAt.toISOString(), // update creation date
-            expires_at: newExpiresAt.toISOString(), // update expiration date
-            unit_no: data.unit_no,
-            unit_count: data.unit_count,
-          })
+          .update(updateData)
           .eq("id", data.id);
 
         if (error) throw error;
-
         toast.success("Franchise updated successfully");
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["franchises"] });
+      await reloadFranchises();
       onClose();
     } catch (err: any) {
       console.error("SAVE FRANCHISE ERROR:", err?.message);

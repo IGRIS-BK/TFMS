@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../lib/supabaseClient";
+import { supabase } from "../lib/supabase";
 import { Users, FileText, Activity } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -67,7 +67,7 @@ export default function Dashboard() {
   `,
       )
       .order("created_at", { ascending: false })
-      .limit(10);
+      .limit(5);
     console.log("FRANCHISE DATA:", franchiseData);
 
     if (franchiseError) {
@@ -106,7 +106,7 @@ export default function Dashboard() {
         foreignTable: "driver_applications",
         ascending: false,
       })
-      .limit(5);
+      .limit(4);
 
     if (driverError) {
       console.error("Driver fetch error:", driverError);
@@ -203,21 +203,21 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* FRANCHISES */}
           <Card className="lg:col-span-8 shadow-lg rounded-xl border-0 bg-white overflow-hidden">
-            <CardHeader className="px-6 py-3 border-b bg-gradient-to-r from-blue-600 to-cyan-500 text-white flex justify-between">
+            <CardHeader className="px-6 py-3 border-b bg-gray-50">
               <CardTitle className="text-sm font-bold">
                 Franchise Activity
               </CardTitle>
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-white text-xs hover:bg-white/10"
+                className="bg-gradient-to-r from-[#1A75FF] to-[#17A09E] text-white text-xs px-4 py-2 rounded hover:from-[#1665E0] hover:to-[#13918D] transition-colors"
                 onClick={() => navigate("/franchises")}
               >
                 View All
               </Button>
             </CardHeader>
 
-            <div className="max-h-[340px] overflow-auto divide-y">
+            <div className="max-h-[80vh] overflow-y-visible rounded-xl">
               {recentFranchises.length === 0 ? (
                 <div className="h-40 flex items-center justify-center text-gray-400 text-sm">
                   No activity recorded.
@@ -297,12 +297,11 @@ export default function Dashboard() {
                 ))
               )}
             </div>
-
             <div className="p-4 border-t bg-gray-50">
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full text-blue-600 text-xs"
+                className="bg-gradient-to-r from-[#1A75FF] to-[#17A09E] text-white text-xs px-4 py-2 rounded hover:from-[#1665E0] hover:to-[#13918D] transition-colors"
                 onClick={() => navigate("/drivers")}
               >
                 Open Directory →

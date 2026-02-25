@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom"
 import { useEffect, useState } from "react"
-import supabase from "./lib/supabase"
+import { supabase } from "@/lib/supabase";
 
 import LoginTemp from "./pages/LoginTemp"
 import Dashboard from "./pages/DashboardTemp"

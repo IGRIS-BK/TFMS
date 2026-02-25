@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { supabase } from "../../lib/supabaseClient";
+import { supabase } from "../../lib/supabase";
 import { LayoutDashboard, LogOut, Menu, Users, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 

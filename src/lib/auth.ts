@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient'
+import { supabase } from './supabase'
 
 /* ---------------- LOGIN ---------------- */
 export async function login(email: string, password: string) {

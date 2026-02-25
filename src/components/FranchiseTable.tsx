@@ -3,6 +3,7 @@ import Modal from "@/components/ui/Modal";
 import TablePagination from "@/components/ui/TablePagination";
 
 export type FranchiseRow = {
+  [x: string]: any;
   id: string;
   driver_id: string | null;
 
@@ -28,6 +29,7 @@ export type FranchiseRow = {
   unit: string;
 
   vehicle: {
+    id: string;
     make: string | null;
     model: string | null;
     chassis_no: string | null;
@@ -63,6 +65,11 @@ export default function FranchiseTable({
     useState<FranchiseRow | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [franchiseToDelete, setFranchiseToDelete] =
+    useState<FranchiseRow | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -75,6 +82,27 @@ export default function FranchiseTable({
   const handleView = (franchise: FranchiseRow) => {
     setSelectedFranchise(franchise);
     setIsModalOpen(true);
+  };
+
+  // ✅ Fixed Delete Function
+  const confirmDelete = async () => {
+    if (!franchiseToDelete) return;
+    setIsDeleting(true);
+
+    try {
+      await onDelete(franchiseToDelete.id);
+      setDeleteModalOpen(false);
+      setFranchiseToDelete(null);
+
+      // Optional: adjust page if last item on current page was deleted
+      if (paginatedData.length === 1 && page > 1) {
+        setPage(page - 1);
+      }
+    } catch (error) {
+      console.error("Delete failed:", error);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -151,7 +179,6 @@ export default function FranchiseTable({
                     )}
                   </td>
 
-                  {/* ✅ Updated Status */}
                   <td className="border text-center space-x-3">
                     {(() => {
                       const expiry =
@@ -162,7 +189,6 @@ export default function FranchiseTable({
 
                       return (
                         <>
-                          {/* N */}
                           <span
                             className={`inline-flex items-center justify-center w-4 h-4 border rounded 
             ${
@@ -179,7 +205,6 @@ export default function FranchiseTable({
                           </span>
                           <span>N</span>
 
-                          {/* R */}
                           <span
                             className={`inline-flex items-center justify-center w-4 h-4 border rounded
             ${
@@ -196,7 +221,6 @@ export default function FranchiseTable({
                           </span>
                           <span>R</span>
 
-                          {/* E */}
                           <span
                             className={`inline-flex items-center justify-center w-4 h-4 border rounded
             ${isExpired ? "bg-red-600 border-red-600" : "border-gray-400"}`}
@@ -248,7 +272,10 @@ export default function FranchiseTable({
                     </button>
 
                     <button
-                      onClick={() => onDelete(row.id)}
+                      onClick={() => {
+                        setFranchiseToDelete(row);
+                        setDeleteModalOpen(true);
+                      }}
                       className="bg-red-500 text-white px-3 py-1 rounded text-xs"
                     >
                       Delete
@@ -282,7 +309,6 @@ export default function FranchiseTable({
             <div className="bg-gradient-to-r from-blue-800 to-blue-600 text-white px-6 py-4 flex justify-between items-center rounded-t-xl">
               <h2 className="text-xl font-semibold">Franchise Details</h2>
 
-              {/* Print PDF */}
               <button
                 onClick={() => window.print()}
                 className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
@@ -302,7 +328,6 @@ export default function FranchiseTable({
             </div>
 
             <div id="print-area" className="px-6 py-6 space-y-6 text-sm">
-              {/* ✅ Franchise Dates */}
               <div>
                 <h3 className="text-blue-800 font-semibold text-lg mb-3">
                   Franchise Information
@@ -363,6 +388,30 @@ export default function FranchiseTable({
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        isopen={deleteModalOpen}
+        setonOpen={() => !isDeleting && setDeleteModalOpen(false)}
+        title="This action cannot be undone."
+      >
+        <div className="flex justify-end gap-3 pt-6">
+          <button
+            onClick={() => setDeleteModalOpen(false)}
+            className="px-4 py-2 text-sm border rounded hover:bg-gray-100"
+            disabled={isDeleting}
+          >
+            Cancel
+          </button>
+
+          <button
+            onClick={confirmDelete}
+            className="px-4 py-2 text-sm bg-red-600 text-white rounded hover:bg-red-700"
+            disabled={isDeleting}
+          >
+            {isDeleting ? "Deleting..." : "Delete"}
+          </button>
+        </div>
       </Modal>
     </>
   );

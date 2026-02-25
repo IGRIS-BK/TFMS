@@ -3,6 +3,38 @@ import Modal from "../ui/Modal";
 import { deleteDriver } from "@/lib/statement";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import type { Driver } from "../../types/driver"; //
+
+export type Driver = {
+  id: string;
+  first_name: string;
+  middle_initial?: string;
+  last_name: string;
+  license_no?: string;
+  occupation?: string;
+  driver_addresses?: {
+    zone?: string;
+    barangay?: string;
+    municipal?: string;
+    province?: string;
+  };
+  driver_vehicles?: {
+    make?: string;
+    model?: string;
+    motor_no?: string;
+    chassis_no?: string;
+    plate_no?: string;
+    sc_no?: string;
+  }[];
+  driver_applications?: {
+    status?: "New" | "Renewal";
+    ownership?: "Single Proprietor" | "Partnership" | "Cooperative";
+    sc_no?: string;
+    unit_count?: number;
+    date_created?: string;
+    date_applied?: string;
+  }[];
+};
 
 type Props = {
   driver: any;
@@ -173,7 +205,7 @@ const Driver = ({ driver, index, onView }: Props) => {
       <Modal
         isopen={onOpen}
         setonOpen={() => !isPending && setOnOpen(false)}
-        title="This action cannot be undone. This will permanently delete this driver."
+        title="This action cannot be undone."
       >
         <div className="flex justify-end gap-3 pt-6">
           <button
