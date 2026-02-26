@@ -3,9 +3,9 @@ import Modal from "../ui/Modal";
 import { deleteDriver } from "@/lib/statement";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { Driver } from "../../types/driver"; //
 
 export type Driver = {
+  created_at: string;
   id: string;
   first_name: string;
   middle_initial?: string;
