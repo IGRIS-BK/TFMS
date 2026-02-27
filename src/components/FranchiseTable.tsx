@@ -1,6 +1,8 @@
 import { useState } from "react";
 import Modal from "@/components/ui/Modal";
 import TablePagination from "@/components/ui/TablePagination";
+import { generateFranchiseExcel } from "../components/item/generateFranchiseExcel";
+import type { Franchise } from "../types/franchise";
 
 export type FranchiseRow = {
   [x: string]: any;
@@ -34,6 +36,7 @@ export type FranchiseRow = {
     model: string | null;
     chassis_no: string | null;
     plate_no: string | null;
+    unit_count?: number | null;
   } | null;
 };
 
@@ -54,6 +57,23 @@ function getExpirationDate(createdAt: string | null): string {
   const date = new Date(createdAt);
   date.setFullYear(date.getFullYear() + 3);
   return date.toISOString().split("T")[0];
+}
+
+function mapRowToFranchise(row: FranchiseRow): Franchise {
+  return {
+    id: parseInt(row.id), // if your Franchise type expects number
+    franchiseNo: row.franchise_no,
+    driverName: `${row.first_name} ${row.middle_initial || ""} ${row.last_name}`.trim(),
+    driver: {
+      fullAddress: `${row.zone}, ${row.barangay}, ${row.city}, ${row.province}`,
+      driver_vehicles: row.vehicle ? [row.vehicle] : [],
+    },
+    plateNo: row.vehicle?.plate_no ?? "",
+    status: row.status as "New" | "Renew",
+    created_at: row.created_at ?? "",
+    expires_at: row.expires_at ?? "",
+    expiryDate: row.expires_at ?? "",
+  };
 }
 
 export default function FranchiseTable({
@@ -310,10 +330,12 @@ export default function FranchiseTable({
               <h2 className="text-xl font-semibold">Franchise Details</h2>
 
               <button
-                onClick={() => window.print()}
-                className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
+                onClick={() =>
+                  generateFranchiseExcel(mapRowToFranchise(selectedFranchise))
+                }
+                className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
               >
-                Print PDF
+                Print Franchise
               </button>
 
               <button

@@ -6,11 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { drivers as driverslist } from "@/lib/statement";
 import Modal from "@/components/ui/Modal";
 
-
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import ExcelJS from "exceljs";
-import { saveAs } from "file-saver";
+import { generateDriverExcel } from "../components/item/generateDriverExcel";
 
 import {
   Pagination,
@@ -188,142 +186,14 @@ export default function Drivers() {
               <h2 className="text-xl font-semibold">Driver Details</h2>
 
               {/* Print PDF */}
-              <button
-                onClick={async () => {
-                  if (!viewDriver) return;
-
-                  try {
-                    // Load Excel template from public folder
-                    const templateUrl = "/template.xlsx";
-                    const response = await fetch(templateUrl);
-                    const arrayBuffer = await response.arrayBuffer();
-
-                    const workbook = new ExcelJS.Workbook();
-                    await workbook.xlsx.load(arrayBuffer);
-
-                    const sheet = workbook.getWorksheet(1);
-                    if (!sheet) {
-                      alert("Worksheet not found!");
-                      return;
-                    }
-
-                    // --------------------
-                    // 1️⃣ Basic driver info
-                    sheet.getCell("D10").value = viewDriver.last_name || "";
-                    sheet.getCell("G10").value = viewDriver.first_name || "";
-                    sheet.getCell("J10").value =
-                      viewDriver.middle_initial || "";
-
-                    sheet.getCell("C13").value =
-                      viewDriver.driver_addresses?.zone || "";
-                    // New / Renewal check
-                    sheet.getCell("I13").value =
-                      viewDriver.driver_applications?.[0]?.status === "New"
-                        ? "✔"
-                        : "";
-                    sheet.getCell("K13").value =
-                      viewDriver.driver_applications?.[0]?.status === "Renewal"
-                        ? "✔"
-                        : "";
-
-                    sheet.getCell("C14").value =
-                      viewDriver.driver_addresses?.barangay || "";
-                    sheet.getCell("G14").value =
-                      viewDriver.driver_addresses?.municipal || "";
-                    sheet.getCell("I14").value =
-                      viewDriver.driver_addresses?.province || "";
-
-                    sheet.getCell("C16").value = viewDriver.occupation || "";
-
-                    // Ownership type
-                    const ownership =
-                      viewDriver.driver_applications?.[0]?.ownership || "";
-                    sheet.getCell("J19").value =
-                      ownership === "Single Proprietor" ? "✔" : "";
-                    sheet.getCell("J20").value =
-                      ownership === "Partnership" ? "✔" : "";
-                    sheet.getCell("J21").value =
-                      ownership === "Cooperative" ? "✔" : "";
-
-                    sheet.getCell("C21").value =
-                      viewDriver.driver_applications?.[0]?.unit_count || "";
-
-                    // --------------------
-                    // 2️⃣ Vehicles (up to 2 units)
-                    if (viewDriver.driver_vehicles) {
-                      viewDriver.driver_vehicles
-                        .slice(0, 2)
-                        .forEach((vehicle: any, index: number) => {
-                          const row = 24 + index;
-                          sheet.getCell(`A${row}`).value = vehicle.make || "";
-                          sheet.getCell(`C${row}`).value = vehicle.model || "";
-                          sheet.getCell(`D${row}`).value =
-                            vehicle.motor_no || "";
-                          sheet.getCell(`G${row}`).value =
-                            vehicle.chassis_no || "";
-                          sheet.getCell(`J${row}`).value =
-                            vehicle.plate_no || "";
-                          sheet.getCell(`K${row}`).value = vehicle.sc_no || "";
-                        });
-                    }
-
-                    // --------------------
-                    // 3️⃣ Date fields
-                    const dateCreated = viewDriver.driver_applications?.[0]
-                      ?.date_created
-                      ? new Date(viewDriver.driver_applications[0].date_created)
-                      : null;
-
-                    if (dateCreated) {
-                      const dateStr = dateCreated.toLocaleDateString();
-
-                      // Date created in H,I,J,K row 20
-                      sheet.getCell("H20").value = dateStr;
-                      sheet.getCell("I20").value = dateStr;
-                      sheet.getCell("J20").value = dateStr;
-                      sheet.getCell("K20").value = dateStr;
-
-                      // First, Middle, Last in H,I,J,K row 31
-                      sheet.getCell("H31").value = viewDriver.first_name || "";
-                      sheet.getCell("I31").value =
-                        viewDriver.middle_initial || "";
-                      sheet.getCell("J31").value = viewDriver.last_name || "";
-                      sheet.getCell("K31").value = "";
-
-                      // Day in G34
-                      sheet.getCell("G34").value = dateCreated.getDate();
-
-                      // Month & Year in I,J,K row 34
-                      sheet.getCell("I34").value = dateCreated.getMonth() + 1;
-                      sheet.getCell("J34").value = dateCreated.getFullYear();
-                      sheet.getCell("K34").value = "";
-
-                      // Full date in B,C,D,E row 36
-                      sheet.getCell("B36").value = dateStr;
-                      sheet.getCell("C36").value = dateStr;
-                      sheet.getCell("D36").value = dateStr;
-                      sheet.getCell("E36").value = dateStr;
-                    }
-
-                    // --------------------
-                    // 4️⃣ Export Excel
-                    const buffer = await workbook.xlsx.writeBuffer();
-                    const blob = new Blob([buffer], {
-                      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    });
-                    saveAs(
-                      blob,
-                      `${viewDriver.last_name || "driver"}_${viewDriver.first_name || ""}.xlsx`,
-                    );
-                  } catch (error) {
-                    console.error("Error generating Excel:", error);
-                    alert("Failed to generate Excel.");
-                  }
-                }}
-                className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
-              >
-                Print PDF
-              </button>
+              {viewDriver && (
+                <button
+                  onClick={() => generateDriverExcel(viewDriver)}
+                  className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
+                >
+                  Print PDF
+                </button>
+              )}
 
               {/* Edit button */}
               <button
