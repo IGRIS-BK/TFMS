@@ -59,6 +59,7 @@ export default function Franchise() {
         id,
         make,
         model,
+        motor_no,
         chassis_no,
         plate_no
       )
@@ -103,6 +104,7 @@ export default function Franchise() {
               id: vehicle.id,
               make: vehicle.make,
               model: vehicle.model,
+              motor_no: vehicle.motor_no,
               chassis_no: vehicle.chassis_no,
               plate_no: vehicle.plate_no,
             }

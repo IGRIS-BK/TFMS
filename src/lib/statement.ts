@@ -78,32 +78,35 @@ export const updateDriver = async (id: string, updates: any) => {
 
 export async function getFranchises() {
   console.log("FUNCTION CALLED ✅");
-  const { data, error } = await supabase
-    .from("franchises")
-    .select(`
-      id,
-      franchise_no,
-      status,
-      created_at,
-      expires_at,
-      drivers (
-        first_name,
-        last_name,
-        middle_initial,
-        driver_addresses (
-          zone,
-          barangay,
-          municipal,
-          province
-        ),
-        driver_vehicles (
-          make,
-          model,
-          chassis_no,
-          plate_no
-        )
+ const { data, error } = await supabase
+  .from("franchises")
+  .select(`
+    id,
+    franchise_no,
+    status,
+    unit_count,
+    created_at,
+    expires_at,
+    drivers:drivers!franchises_driver_id_fkey (
+      first_name,
+      last_name,
+      middle_initial,
+      driver_addresses:driver_addresses!driver_addresses_driver_id_fkey (
+        zone,
+        barangay,
+        municipal,
+        province
+      ),
+      driver_vehicles (
+        id,
+        make,
+        model,
+        motor_no,
+        chassis_no,
+        plate_no
       )
-    `);
+    )
+  `);
 
   if (error) throw error;
 
@@ -114,6 +117,7 @@ export async function getFranchises() {
     id: row.id,
     franchise_no: row.franchise_no,
     status: row.status,
+    unit_count: row.unit_count,
 
     first_name: row.drivers?.[0]?.first_name ?? "-",
     last_name: row.drivers?.[0]?.last_name ?? "-",
@@ -129,6 +133,7 @@ export async function getFranchises() {
 
     make: row.drivers?.[0]?.driver_vehicles?.[0]?.make ?? "-",
     model: row.drivers?.[0]?.driver_vehicles?.[0]?.model ?? "-",
+    motor_no: row.drivers?.[0]?.driver_vehicles?.[0]?.motor_no ?? "-",
     chassis_no: row.drivers?.[0]?.driver_vehicles?.[0]?.chassis_no ?? "-",
     plate_no: row.drivers?.[0]?.driver_vehicles?.[0]?.plate_no ?? "-",
   }));

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Modal from "@/components/ui/Modal";
 import TablePagination from "@/components/ui/TablePagination";
 import { generateFranchiseExcel } from "../components/item/generateFranchiseExcel";
@@ -31,9 +31,11 @@ export type FranchiseRow = {
   unit: string;
 
   vehicle: {
+    [x: string]: ReactNode;
     id: string;
     make: string | null;
     model: string | null;
+    motor_no: string | null;
     chassis_no: string | null;
     plate_no: string | null;
     unit_count?: number | null;
@@ -63,7 +65,8 @@ function mapRowToFranchise(row: FranchiseRow): Franchise {
   return {
     id: parseInt(row.id), // if your Franchise type expects number
     franchiseNo: row.franchise_no,
-    driverName: `${row.first_name} ${row.middle_initial || ""} ${row.last_name}`.trim(),
+    driverName:
+      `${row.first_name} ${row.middle_initial || ""} ${row.last_name}`.trim(),
     driver: {
       fullAddress: `${row.zone}, ${row.barangay}, ${row.city}, ${row.province}`,
       driver_vehicles: row.vehicle ? [row.vehicle] : [],
@@ -152,7 +155,7 @@ export default function FranchiseTable({
               <th rowSpan={2} className="border px-3 py-2 text-center">
                 Unit
               </th>
-              <th colSpan={4} className="border px-3 py-2 text-center">
+              <th colSpan={5} className="border px-3 py-2 text-center">
                 Motor
               </th>
               <th rowSpan={2} className="border px-3 py-2 text-center">
@@ -172,6 +175,7 @@ export default function FranchiseTable({
 
               <th className="border text-xs px-2">Make</th>
               <th className="border text-xs px-2">Model</th>
+              <th className="border text-xs px-2">Motor no.</th>
               <th className="border text-xs px-2">Chassis No.</th>
               <th className="border text-xs px-2">Plate No.</th>
             </tr>
@@ -269,12 +273,14 @@ export default function FranchiseTable({
                   <td className="border px-2 py-2 text-center text-xs">
                     {row.unit_no ?? "-"}
                   </td>
-
                   <td className="border px-2 text-xs">
                     {row.vehicle?.make ?? "-"}
                   </td>
                   <td className="border px-2 text-xs">
                     {row.vehicle?.model ?? "-"}
+                  </td>
+                  <td className="border px-2 text-xs">
+                    {row.vehicle?.motor_no ?? "-"}
                   </td>
                   <td className="border px-2 text-xs">
                     {row.vehicle?.chassis_no ?? "-"}
@@ -393,6 +399,10 @@ export default function FranchiseTable({
                     </p>
                     <p>
                       <strong>Model:</strong> {selectedFranchise.vehicle.model}
+                    </p>
+                    <p>
+                      <strong>Motor No:</strong>
+                      {selectedFranchise.vehicle.motor_no}
                     </p>
                     <p>
                       <strong>Plate No:</strong>{" "}

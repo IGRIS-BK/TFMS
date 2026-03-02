@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import type { Franchise } from "../../types/franchise";
+import { data } from "react-router-dom";
 
 export const generateFranchiseExcel = async (franchise: Franchise) => {
   try {
@@ -28,10 +29,10 @@ export const generateFranchiseExcel = async (franchise: Franchise) => {
     sheet.getCell("K13").value = franchise.status === "Renew" ? "✔" : "";
 
     // 4️⃣ Zone & Renewal
-    sheet.getCell("A16").value = franchise.driver?.driver_addresses?.zone ?? "";
-    sheet.getCell("F16").value = franchise.unit_count ?? "";
-    console.log("Zone:", franchise.driver?.driver_addresses?.zone);
-    console.log("Unit Count:", franchise.unit_count);
+    sheet.getCell("A16").value = franchise.zone ?? "-";
+    sheet.getCell("F16").value = franchise.unit_count ?? "-";
+    console.log("RAW DATA:");
+    console.log(JSON.stringify(data, null, 2));
 
     // 5️⃣ Vehicles (up to 2 units)
     const vehicles: any[] = franchise.vehicle_id
