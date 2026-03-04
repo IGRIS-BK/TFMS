@@ -1,3 +1,4 @@
+"use client";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "../lib/supabase";
 import FranchiseTable, {
@@ -5,24 +6,35 @@ import FranchiseTable, {
 } from "../components/FranchiseTable";
 import FranchiseFormModal from "../components/AddFranchisemodal";
 import type { Tables } from "@/lib/database.types";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 /* ================= TYPES ================= */
-
 type FranchiseDB = Tables<"franchises">;
 type DriverDB = Tables<"drivers">;
 
 /* ================= COMPONENT ================= */
-
 export default function Franchise() {
   const [franchises, setFranchises] = useState<TableFranchiseRow[]>([]);
   const [drivers, setDrivers] = useState<DriverDB[]>([]);
   const [selected, setSelected] = useState<FranchiseDB | null>(null);
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  
+
+  // New state for status filter
+  const [statusFilter, setStatusFilter] = useState<
+    "All" | "New" | "Renew" | "Expired"
+  >("All");
 
   /* ================= STATUS UPDATE ================= */
-
   const updateStatus = async (id: string, status: "New" | "Renew") => {
     const dbValue = status === "New" ? "N" : "R";
 
@@ -40,7 +52,6 @@ export default function Franchise() {
   };
 
   /* ================= LOAD FRANCHISES ================= */
-
   async function loadFranchises() {
     const { data, error } = await supabase.from("franchises").select(`
       *,
@@ -53,15 +64,15 @@ export default function Franchise() {
           barangay,
           municipal,
           province
+        ),
+        driver_vehicles (
+          id,
+          make,
+          model,
+          motor_no,
+          chassis_no,
+          plate_no
         )
-      ),
-      vehicle:driver_vehicles!franchises_vehicle_id_fkey (
-        id,
-        make,
-        model,
-        motor_no,
-        chassis_no,
-        plate_no
       )
     `);
 
@@ -73,7 +84,7 @@ export default function Franchise() {
     const formatted: TableFranchiseRow[] = (data ?? []).map((row: any) => {
       const driver = row.driver;
       const address = driver?.driver_addresses;
-      const vehicle = row.vehicle;
+      const vehicles = driver?.driver_vehicles ?? [];
 
       return {
         id: row.id,
@@ -83,32 +94,25 @@ export default function Franchise() {
         driver_id: row.driver_id ?? null,
         unit_no: row.unit_no ?? null,
         unit_count: row.unit_count ?? null,
-
-        // ✅ ADD THESE TWO
         created_at: row.created_at ?? null,
         expires_at: row.expires_at ?? null,
-
         last_name: driver?.last_name ?? "-",
         first_name: driver?.first_name ?? "-",
         middle_initial: driver?.middle_initial ?? "-",
-
         zone: address?.zone ?? "-",
         barangay: address?.barangay ?? "-",
         city: address?.municipal ?? "-",
         province: address?.province ?? "-",
-
-        unit: row.unit_no ?? "-",
-
-        vehicle: vehicle
-          ? {
-              id: vehicle.id,
-              make: vehicle.make,
-              model: vehicle.model,
-              motor_no: vehicle.motor_no,
-              chassis_no: vehicle.chassis_no,
-              plate_no: vehicle.plate_no,
-            }
-          : null,
+        unit: `Unit ${row.unit_count ?? 1}`,
+        vehicle: vehicles.map((v: any) => ({
+          id: v.id,
+          make: v.make,
+          model: v.model,
+          motor_no: v.motor_no,
+          chassis_no: v.chassis_no,
+          plate_no: v.plate_no,
+          unit_count: row.unit_count ?? 1,
+        })),
       };
     });
 
@@ -116,7 +120,6 @@ export default function Franchise() {
   }
 
   /* ================= LOAD DRIVERS ================= */
-
   useEffect(() => {
     async function loadDrivers() {
       const { data, error } = await supabase
@@ -136,8 +139,7 @@ export default function Franchise() {
     loadFranchises();
   }, []);
 
-  /* ================= SEARCH FILTER ================= */
-
+  /* ================= SEARCH + STATUS FILTER ================= */
   const filteredFranchises = useMemo(() => {
     if (!franchises?.length) return [];
 
@@ -147,22 +149,31 @@ export default function Franchise() {
       const franchiseNo = (franchise.franchise_no || "").toLowerCase();
       const scNo = (franchise.sc_no || "").toLowerCase();
       const status = (franchise.status || "").toLowerCase();
-
       const driverName = `${franchise.first_name || ""} ${
         franchise.last_name || ""
       }`.toLowerCase();
 
-      return (
+      const searchMatch =
         franchiseNo.includes(lowerSearch) ||
         scNo.includes(lowerSearch) ||
         status.includes(lowerSearch) ||
-        driverName.includes(lowerSearch)
-      );
+        driverName.includes(lowerSearch);
+
+      // Filter by status
+      let statusMatch = true;
+      if (statusFilter === "New") statusMatch = franchise.status === "N";
+      else if (statusFilter === "Renew") statusMatch = franchise.status === "R";
+      else if (statusFilter === "Expired") {
+        const expiry = franchise.expires_at;
+        statusMatch =
+          !!expiry && new Date(expiry).getTime() < new Date().getTime();
+      }
+
+      return searchMatch && statusMatch;
     });
-  }, [franchises, searchTerm]);
+  }, [franchises, searchTerm, statusFilter]);
 
   /* ================= EDIT ================= */
-
   function handleEdit(row: TableFranchiseRow) {
     setSelected({
       id: row.id,
@@ -171,7 +182,7 @@ export default function Franchise() {
       driver_id: row.driver_id,
       unit_no: row.unit_no,
       unit_count: row.unit_count,
-      vehicle_id: row.vehicle?.id ?? null, // ✅ THIS IS THE IMPORTANT FIX
+      vehicle_id: row.vehicle ?? null,
       created_at: row.created_at ?? null,
     } as unknown as FranchiseDB);
 
@@ -179,23 +190,19 @@ export default function Franchise() {
   }
 
   /* ================= DELETE ================= */
-
   async function handleDelete(id: string) {
-    if (!confirm("Delete this franchise?")) return;
-
     const { error } = await supabase.from("franchises").delete().eq("id", id);
 
     if (error) {
+      console.error("Delete failed:", error);
       alert("Delete failed");
-      console.error(error);
       return;
     }
 
-    loadFranchises();
+    await loadFranchises();
   }
 
   /* ================= SAVE ================= */
-
   async function handleSave(updated: FranchiseDB) {
     if (!updated.driver_id) {
       alert("You must select a driver");
@@ -241,7 +248,6 @@ export default function Franchise() {
   }
 
   /* ================= UI ================= */
-
   return (
     <div className="p-6 space-y-4">
       <div className="flex justify-between items-center border-b pb-5">
@@ -263,8 +269,8 @@ export default function Franchise() {
         </button>
       </div>
 
-      {/* 🔎 SEARCH BAR */}
-      <div className="flex justify-between items-center">
+      {/* 🔎 SEARCH BAR + STATUS FILTER */}
+      <div className="flex justify-between items-center gap-4">
         <div className="relative w-full max-w-md">
           <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
             🔍
@@ -281,6 +287,32 @@ export default function Franchise() {
                  transition-all duration-200"
           />
         </div>
+
+        {/* Status Filter Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="text-black">
+              {statusFilter === "All" ? "Status" : statusFilter}
+            </Button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent className="w-32">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Status Filter</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={statusFilter}
+                onValueChange={(value: string) =>
+                  setStatusFilter(value as "All" | "New" | "Renew" | "Expired")
+                }
+              >
+                <DropdownMenuRadioItem value="All">All</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="New">New</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="Renew">Renew</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="Expired">Expired</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <FranchiseTable

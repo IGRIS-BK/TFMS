@@ -30,6 +30,7 @@ export type FranchiseRow = {
 
   unit: string;
 
+  // ✅ Change to array for multiple vehicles
   vehicle: {
     [x: string]: ReactNode;
     id: string;
@@ -39,7 +40,7 @@ export type FranchiseRow = {
     chassis_no: string | null;
     plate_no: string | null;
     unit_count?: number | null;
-  } | null;
+  }[];
 };
 
 type Props = {
@@ -63,15 +64,15 @@ function getExpirationDate(createdAt: string | null): string {
 
 function mapRowToFranchise(row: FranchiseRow): Franchise {
   return {
-    id: parseInt(row.id), // if your Franchise type expects number
+    id: parseInt(row.id),
     franchiseNo: row.franchise_no,
     driverName:
       `${row.first_name} ${row.middle_initial || ""} ${row.last_name}`.trim(),
     driver: {
       fullAddress: `${row.zone}, ${row.barangay}, ${row.city}, ${row.province}`,
-      driver_vehicles: row.vehicle ? [row.vehicle] : [],
+      driver_vehicles: row.vehicle, // keep as array
     },
-    plateNo: row.vehicle?.plate_no ?? "",
+    plateNo: row.vehicle.length > 0 ? row.vehicle[0].plate_no ?? "" : "",
     status: row.status as "New" | "Renew",
     created_at: row.created_at ?? "",
     expires_at: row.expires_at ?? "",
@@ -107,7 +108,6 @@ export default function FranchiseTable({
     setIsModalOpen(true);
   };
 
-  // ✅ Fixed Delete Function
   const confirmDelete = async () => {
     if (!franchiseToDelete) return;
     setIsDeleting(true);
@@ -117,7 +117,6 @@ export default function FranchiseTable({
       setDeleteModalOpen(false);
       setFranchiseToDelete(null);
 
-      // Optional: adjust page if last item on current page was deleted
       if (paginatedData.length === 1 && page > 1) {
         setPage(page - 1);
       }
@@ -273,20 +272,32 @@ export default function FranchiseTable({
                   <td className="border px-2 py-2 text-center text-xs">
                     {row.unit_no ?? "-"}
                   </td>
+
+                  {/* ✅ Show all vehicles concatenated */}
                   <td className="border px-2 text-xs">
-                    {row.vehicle?.make ?? "-"}
+                    {row.vehicle.length > 0
+                      ? row.vehicle.map((v) => v.make).join(", ")
+                      : "-"}
                   </td>
                   <td className="border px-2 text-xs">
-                    {row.vehicle?.model ?? "-"}
+                    {row.vehicle.length > 0
+                      ? row.vehicle.map((v) => v.model).join(", ")
+                      : "-"}
                   </td>
                   <td className="border px-2 text-xs">
-                    {row.vehicle?.motor_no ?? "-"}
+                    {row.vehicle.length > 0
+                      ? row.vehicle.map((v) => v.motor_no).join(", ")
+                      : "-"}
                   </td>
                   <td className="border px-2 text-xs">
-                    {row.vehicle?.chassis_no ?? "-"}
+                    {row.vehicle.length > 0
+                      ? row.vehicle.map((v) => v.chassis_no).join(", ")
+                      : "-"}
                   </td>
                   <td className="border px-2 text-xs">
-                    {row.vehicle?.plate_no ?? "-"}
+                    {row.vehicle.length > 0
+                      ? row.vehicle.map((v) => v.plate_no).join(", ")
+                      : "-"}
                   </td>
 
                   <td className="border px-2 text-center space-x-2">
@@ -392,27 +403,29 @@ export default function FranchiseTable({
                   Vehicle Information
                 </h3>
 
-                {selectedFranchise.vehicle ? (
-                  <div className="space-y-2">
-                    <p>
-                      <strong>Make:</strong> {selectedFranchise.vehicle.make}
-                    </p>
-                    <p>
-                      <strong>Model:</strong> {selectedFranchise.vehicle.model}
-                    </p>
-                    <p>
-                      <strong>Motor No:</strong>
-                      {selectedFranchise.vehicle.motor_no}
-                    </p>
-                    <p>
-                      <strong>Plate No:</strong>{" "}
-                      {selectedFranchise.vehicle.plate_no}
-                    </p>
-                    <p>
-                      <strong>Chassis No:</strong>{" "}
-                      {selectedFranchise.vehicle.chassis_no}
-                    </p>
-                  </div>
+                {selectedFranchise.vehicle.length > 0 ? (
+                  selectedFranchise.vehicle.map((v, idx) => (
+                    <div
+                      key={v.id || idx}
+                      className="space-y-2 border-b border-gray-200 pb-2"
+                    >
+                      <p>
+                        <strong>Make:</strong> {v.make ?? "-"}
+                      </p>
+                      <p>
+                        <strong>Model:</strong> {v.model ?? "-"}
+                      </p>
+                      <p>
+                        <strong>Motor No:</strong> {v.motor_no ?? "-"}
+                      </p>
+                      <p>
+                        <strong>Plate No:</strong> {v.plate_no ?? "-"}
+                      </p>
+                      <p>
+                        <strong>Chassis No:</strong> {v.chassis_no ?? "-"}
+                      </p>
+                    </div>
+                  ))
                 ) : (
                   <p>-</p>
                 )}

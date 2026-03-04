@@ -48,15 +48,29 @@ export default function AddFranchiseModal({
   onClose,
   reloadFranchises,
 }: Props) {
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    franchise_no: string;
+    status: string;
+    driver_id: string;
+    vehicle_ids: string[];
+    unit_no: string | null; // ✅ added
+    unit_count: number | null; // ✅ added
+  }>({
     franchise_no: "",
     status: "ACTIVE",
     driver_id: "",
-    vehicle_ids: [] as string[], // ✅ multiple vehicles
+    vehicle_ids: [],
+    unit_no: "Unit 1", // ✅ default value
+    unit_count: 1, // ✅ default value
   });
 
   const [vehicles, setVehicles] = useState<
-    { id: string; make: string | null; model: string | null; plate_no: string | null }[]
+    {
+      id: string;
+      make: string | null;
+      model: string | null;
+      plate_no: string | null;
+    }[]
   >([]);
 
   // =========================
@@ -69,6 +83,8 @@ export default function AddFranchiseModal({
         status: data.status ?? "ACTIVE",
         driver_id: data.driver_id ?? "",
         vehicle_ids: data.vehicle_id ? [data.vehicle_id] : [], // prefill
+        unit_no: data.unit_no ?? "Unit 1", // ✅ added
+        unit_count: data.unit_count ?? 1,
       });
 
       if (data.driver_id) loadVehicles(data.driver_id);
@@ -91,7 +107,7 @@ export default function AddFranchiseModal({
   // HANDLE INPUT CHANGE
   // =========================
   function handleChange(
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) {
     const { name, value } = e.target;
 
@@ -108,6 +124,7 @@ export default function AddFranchiseModal({
   // =========================
   async function handleSave() {
     try {
+      // 1️⃣ Validation
       if (!form.franchise_no?.trim()) {
         toast.error("Franchise number is required");
         return;
@@ -118,63 +135,33 @@ export default function AddFranchiseModal({
         return;
       }
 
-      if (!form.vehicle_ids.length) {
-        toast.error("Please select at least one vehicle");
-        return;
-      }
-
-      if (form.vehicle_ids.length > 2) {
-        toast.error("You can only select up to 2 vehicles");
-        return;
-      }
-
       if (!data) {
-        const { count, error: countError } = await supabase
-          .from("franchises")
-          .select("*", { count: "exact", head: true })
-          .eq("driver_id", form.driver_id);
-
-        if (countError) throw countError;
-        const currentCount = count ?? 0;
-        const remainingSlots = 2 - currentCount;
-
-        if (remainingSlots <= 0) {
-          toast.error("Driver can only have a maximum of 2 units");
-          return;
-        }
-
-        const selectedVehicles = form.vehicle_ids.slice(0, remainingSlots);
+        // New franchise
         const createdAt = new Date();
         const expiresAt = new Date(createdAt);
         expiresAt.setFullYear(expiresAt.getFullYear() + 3);
 
-        const franchiseRows = selectedVehicles.map((vehicle_id, index) => {
-          const unitNumber = currentCount + index + 1;
-          return {
-            franchise_no: `${form.franchise_no.trim()}-${unitNumber}`,
+        const { error: insertError } = await supabase
+          .from("franchises")
+          .insert({
+            franchise_no: form.franchise_no.trim(),
             status: form.status,
             driver_id: form.driver_id,
-            vehicle_id,
-            unit_count: unitNumber,
-            unit_no: `Unit ${unitNumber}`,
+            unit_no: form.unit_no ?? "Unit 1",
+            unit_count: form.unit_count ?? 1,
             created_at: createdAt.toISOString(),
             expires_at: expiresAt.toISOString(),
-          };
-        });
+          })
+          .select()
+          .single();
 
-        const { error } = await supabase.from("franchises").insert(franchiseRows);
-        if (error) throw error;
-
-        toast.success("Franchise(s) added successfully");
+        if (insertError) throw insertError;
       } else {
-        // UPDATE EXISTING
+        // Update existing franchise
         const updateData: any = {
           franchise_no: form.franchise_no.trim(),
           status: form.status,
           driver_id: form.driver_id,
-          vehicle_id: form.vehicle_ids[0] || null,
-          unit_no: data.unit_no,
-          unit_count: data.unit_count,
         };
 
         if (form.status === "Renew") {
@@ -185,14 +172,21 @@ export default function AddFranchiseModal({
           updateData.expires_at = newExpires.toISOString();
         }
 
-        const { error } = await supabase
+        const { error: updateError } = await supabase
           .from("franchises")
           .update(updateData)
-          .eq("id", data.id);
+          .eq("id", data.id)
+          .select()
+          .single();
 
-        if (error) throw error;
-        toast.success("Franchise updated successfully");
+        if (updateError) throw updateError;
       }
+
+      toast.success(
+        !data
+          ? "Franchise added successfully"
+          : "Franchise updated successfully",
+      );
 
       await reloadFranchises();
       onClose();
@@ -270,13 +264,18 @@ export default function AddFranchiseModal({
                 onChange={(e) => {
                   const selected = Array.from(
                     e.target.selectedOptions,
-                    (o) => o.value
+                    (o) => o.value,
                   );
                   if (selected.length > 2) {
                     toast.error("You can only select up to 2 vehicles");
                     return;
                   }
-                  setForm({ ...form, vehicle_ids: selected });
+                  setForm({
+                    ...form,
+                    vehicle_ids: selected,
+                    unit_count: selected.length || 1, // ✅ count of vehicles
+                    unit_no: `Unit ${selected.length || 1}`, // ✅ display unit
+                  });
                 }}
                 className={inputClass}
               >
