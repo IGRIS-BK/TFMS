@@ -78,65 +78,123 @@ export const updateDriver = async (id: string, updates: any) => {
 
 export async function getFranchises() {
   console.log("FUNCTION CALLED ✅");
- const { data, error } = await supabase
-  .from("franchises")
-  .select(`
-    id,
-    franchise_no,
-    status,
-    unit_count,
-    created_at,
-    expires_at,
-    drivers:drivers!franchises_driver_id_fkey (
-      first_name,
-      last_name,
-      middle_initial,
-      driver_addresses:driver_addresses!driver_addresses_driver_id_fkey (
-        zone,
-        barangay,
-        municipal,
-        province
-      ),
-      driver_vehicles (
-        id,
-        make,
-        model,
-        motor_no,
-        chassis_no,
-        plate_no
+
+  const { data, error } = await supabase
+    .from("franchises")
+    .select(
+      `
+      id,
+      driver_id,
+      franchise_no,
+      unit_no,
+      status,
+      unit_count,
+      created_at,
+      expires_at,
+      driver:drivers!franchises_driver_id_fkey (
+        first_name,
+        middle_initial,
+        last_name,
+
+        driver_addresses:driver_addresses!driver_addresses_driver_id_fkey (
+          zone,
+          barangay,
+          municipal,
+          province
+        ),
+
+        driver_vehicles:driver_vehicles!driver_vehicles_driver_id_fkey (
+          id,
+          make,
+          model,
+          motor_no,
+          chassis_no,
+          plate_no
+        ),
+
+        driver_applications:driver_applications!driver_applications_driver_id_fkey (
+          sc_no,
+          created_at
+        )
       )
+    `,
     )
-  `);
+    .order("created_at", { ascending: false });
 
-  if (error) throw error;
+  if (error) {
+    console.error("Supabase load error:", error);
+    throw error;
+  }
 
-  console.log("RAW DATA:");
-  console.log(JSON.stringify(data, null, 2));
+  // console.log(JSON.stringify(data, null, 2));
 
-  return data.map((row) => ({
-    id: row.id,
-    franchise_no: row.franchise_no,
-    status: row.status,
-    unit_count: row.unit_count,
+  return (data ?? []).map((row: any) => {
+    const driver = row.driver ?? null;
 
-    first_name: row.drivers?.[0]?.first_name ?? "-",
-    last_name: row.drivers?.[0]?.last_name ?? "-",
-    middle_initial: row.drivers?.[0]?.middle_initial ?? "-",
+    const addressRaw = driver?.driver_addresses;
+    const address = Array.isArray(addressRaw) ? addressRaw[0] : addressRaw ?? null;
 
-    zone: row.drivers?.[0]?.driver_addresses?.[0]?.zone ?? "-",
-    barangay: row.drivers?.[0]?.driver_addresses?.[0]?.barangay ?? "-",
-    city_province:
-      row.drivers?.[0]?.driver_addresses?.[0]?.municipal &&
-      row.drivers?.[0]?.driver_addresses?.[0]?.province
-        ? `${row.drivers[0].driver_addresses[0].municipal}, ${row.drivers[0].driver_addresses[0].province}`
-        : "-",
+    const vehiclesRaw = driver?.driver_vehicles;
+    const vehicles = Array.isArray(vehiclesRaw) ? vehiclesRaw : [];
 
-    make: row.drivers?.[0]?.driver_vehicles?.[0]?.make ?? "-",
-    model: row.drivers?.[0]?.driver_vehicles?.[0]?.model ?? "-",
-    motor_no: row.drivers?.[0]?.driver_vehicles?.[0]?.motor_no ?? "-",
-    chassis_no: row.drivers?.[0]?.driver_vehicles?.[0]?.chassis_no ?? "-",
-    plate_no: row.drivers?.[0]?.driver_vehicles?.[0]?.plate_no ?? "-",
-  }));
+    const appsRaw = driver?.driver_applications;
+    const apps = Array.isArray(appsRaw) ? appsRaw : [];
+
+    // ✅ pick the latest sc_no by created_at (driver_applications.created_at is timestamptz)
+    const latestApp = apps
+      .filter((a: any) => a?.sc_no)
+      .sort((a: any, b: any) => {
+        const at = new Date(a.created_at ?? 0).getTime();
+        const bt = new Date(b.created_at ?? 0).getTime();
+        return bt - at;
+      })[0];
+
+    const sc_no = latestApp?.sc_no ?? "";
+
+    const statusText =
+      row.status === "N"
+        ? "New"
+        : row.status === "R"
+          ? "Renew"
+          : row.status ?? "-";
+
+    return {
+      id: String(row.id),
+      driver_id: row.driver_id ?? null,
+
+      sc_no, // ✅ now coming from driver_applications
+
+      franchise_no: row.franchise_no ?? "-",
+      status: statusText,
+
+      created_at: row.created_at ?? null,
+      expires_at: row.expires_at ?? null,
+
+      unit_no: row.unit_no ?? null,
+      unit_count: row.unit_count ?? null,
+
+      last_name: driver?.last_name ?? "-",
+      first_name: driver?.first_name ?? "-",
+      middle_initial: driver?.middle_initial ?? "-",
+
+      zone: address?.zone ?? "-",
+      barangay: address?.barangay ?? "-",
+      city: address?.municipal ?? "-",
+      province: address?.province ?? "-",
+
+      unit: `Unit ${row.unit_count ?? 1}`,
+
+      vehicle: vehicles.map((v: any) => ({
+        id: String(v.id ?? ""),
+        make: v.make ?? "-",
+        model: v.model ?? "-",
+        motor_no: v.motor_no ?? "-",
+        chassis_no: v.chassis_no ?? "-",
+        plate_no: v.plate_no ?? "-",
+        unit_count: row.unit_count ?? 1,
+      })),
+    };
+  });
 }
 
 

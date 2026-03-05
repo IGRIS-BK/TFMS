@@ -7,6 +7,7 @@ import FranchiseTable, {
 import FranchiseFormModal from "../components/AddFranchisemodal";
 import type { Tables } from "@/lib/database.types";
 import { Button } from "@/components/ui/button";
+import { getFranchises } from "../lib/statement";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,7 +24,7 @@ type DriverDB = Tables<"drivers">;
 
 /* ================= COMPONENT ================= */
 export default function Franchise() {
-  const [franchises, setFranchises] = useState<TableFranchiseRow[]>([]);
+  const [franchises, setFranchises] = useState<any[]>([]);
   const [drivers, setDrivers] = useState<DriverDB[]>([]);
   const [selected, setSelected] = useState<FranchiseDB | null>(null);
   const [open, setOpen] = useState(false);
@@ -53,71 +54,13 @@ export default function Franchise() {
 
   /* ================= LOAD FRANCHISES ================= */
   async function loadFranchises() {
-    const { data, error } = await supabase.from("franchises").select(`
-      *,
-      driver:drivers!franchises_driver_id_fkey (
-        first_name,
-        last_name,
-        middle_initial,
-        driver_addresses (
-          zone,
-          barangay,
-          municipal,
-          province
-        ),
-        driver_vehicles (
-          id,
-          make,
-          model,
-          motor_no,
-          chassis_no,
-          plate_no
-        )
-      )
-    `);
-
-    if (error) {
-      console.error("Load error:", error);
-      return;
-    }
-
-    const formatted: TableFranchiseRow[] = (data ?? []).map((row: any) => {
-      const driver = row.driver;
-      const address = driver?.driver_addresses;
-      const vehicles = driver?.driver_vehicles ?? [];
-
-      return {
-        id: row.id,
-        sc_no: row.sc_no ?? "",
-        franchise_no: row.franchise_no ?? "-",
-        status: row.status ?? "-",
-        driver_id: row.driver_id ?? null,
-        unit_no: row.unit_no ?? null,
-        unit_count: row.unit_count ?? null,
-        created_at: row.created_at ?? null,
-        expires_at: row.expires_at ?? null,
-        last_name: driver?.last_name ?? "-",
-        first_name: driver?.first_name ?? "-",
-        middle_initial: driver?.middle_initial ?? "-",
-        zone: address?.zone ?? "-",
-        barangay: address?.barangay ?? "-",
-        city: address?.municipal ?? "-",
-        province: address?.province ?? "-",
-        unit: `Unit ${row.unit_count ?? 1}`,
-        vehicle: vehicles.map((v: any) => ({
-          id: v.id,
-          make: v.make,
-          model: v.model,
-          motor_no: v.motor_no,
-          chassis_no: v.chassis_no,
-          plate_no: v.plate_no,
-          unit_count: row.unit_count ?? 1,
-        })),
-      };
-    });
-
-    setFranchises(formatted);
+  try {
+    const data = await getFranchises(); // ✅ from statement.ts
+    setFranchises(data as unknown as TableFranchiseRow[]);
+  } catch (error) {
+    console.error("Load error:", error);
   }
+}
 
   /* ================= LOAD DRIVERS ================= */
   useEffect(() => {
@@ -161,12 +104,17 @@ export default function Franchise() {
 
       // Filter by status
       let statusMatch = true;
-      if (statusFilter === "New") statusMatch = franchise.status === "N";
-      else if (statusFilter === "Renew") statusMatch = franchise.status === "R";
-      else if (statusFilter === "Expired") {
-        const expiry = franchise.expires_at;
-        statusMatch =
-          !!expiry && new Date(expiry).getTime() < new Date().getTime();
+
+      const isExpired =
+        !!franchise.expires_at &&
+        new Date(franchise.expires_at).getTime() < Date.now();
+
+      if (statusFilter === "Expired") {
+        statusMatch = isExpired;
+      } else if (statusFilter === "New") {
+        statusMatch = franchise.status === "New" && !isExpired;
+      } else if (statusFilter === "Renew") {
+        statusMatch = franchise.status === "Renew" && !isExpired;
       }
 
       return searchMatch && statusMatch;
@@ -307,8 +255,12 @@ export default function Franchise() {
               >
                 <DropdownMenuRadioItem value="All">All</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="New">New</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="Renew">Renew</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="Expired">Expired</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="Renew">
+                  Renew
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="Expired">
+                  Expired
+                </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
           </DropdownMenuContent>

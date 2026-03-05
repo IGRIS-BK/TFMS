@@ -204,17 +204,19 @@ export default function Dashboard() {
           {/* FRANCHISES */}
           <Card className="lg:col-span-8 shadow-lg rounded-xl border-0 bg-white overflow-hidden">
             <CardHeader className="px-6 py-3 border-b bg-gray-50">
-              <CardTitle className="text-sm font-bold">
-                Franchise Activity
-              </CardTitle>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="bg-gradient-to-r from-[#1A75FF] to-[#17A09E] text-white text-xs px-4 py-2 rounded hover:from-[#1665E0] hover:to-[#13918D] transition-colors"
-                onClick={() => navigate("/franchises")}
-              >
-                View All
-              </Button>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-bold">
+                  Franchise Activity
+                </CardTitle>
+
+                <Button
+                  size="sm"
+                  className="rounded-xl bg-gradient-to-r from-sky-600 to-emerald-600 text-white hover:opacity-95"
+                  onClick={() => navigate("/franchises")}
+                >
+                  View All
+                </Button>
+              </div>
             </CardHeader>
 
             <div className="max-h-[80vh] overflow-y-visible rounded-xl">
@@ -243,11 +245,12 @@ export default function Dashboard() {
                     </div>
 
                     <span
-                      className={`text-xs px-3 py-1 rounded-full font-medium border ${
-                        f.status === "Active"
-                          ? "bg-green-50 text-green-700 border-green-200"
-                          : "bg-yellow-50 text-yellow-700 border-yellow-200"
-                      }`}
+                      className={`px-3 py-1 text-xs font-medium rounded-full border
+        ${
+          f.status === "New"
+            ? "border-sky-300 bg-sky-50 text-sky-700"
+            : "border-amber-300 bg-amber-50 text-amber-700"
+        }`}
                     >
                       {f.status}
                     </span>
@@ -301,7 +304,7 @@ export default function Dashboard() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="bg-gradient-to-r from-[#1A75FF] to-[#17A09E] text-white text-xs px-4 py-2 rounded hover:from-[#1665E0] hover:to-[#13918D] transition-colors"
+                className="rounded-xl bg-gradient-to-r from-sky-600 to-emerald-600 text-white hover:opacity-95"
                 onClick={() => navigate("/drivers")}
               >
                 Open Directory →

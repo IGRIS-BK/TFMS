@@ -1,12 +1,10 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import type { Franchise } from "../../types/franchise";
-import { data } from "react-router-dom";
 
 export const generateFranchiseExcel = async (franchise: Franchise) => {
   try {
-    // 1️⃣ Load your Excel template
-    const templateUrl = "/Franchise.xlsx"; // replace with your template path
+    const templateUrl = "/Franchise.xlsx";
     const response = await fetch(templateUrl);
     const arrayBuffer = await response.arrayBuffer();
 
@@ -19,30 +17,60 @@ export const generateFranchiseExcel = async (franchise: Franchise) => {
       return;
     }
 
-    // 2️⃣ Basic info
+    // ✅ Extract address parts from fullAddress (Zone, Brgy, Muni, Province)
+    const fullAddr = franchise.driver?.fullAddress ?? "";
+    const parts = fullAddr
+      .split(",")
+      .map((s: string) => s.trim())
+      .filter(Boolean);
+
+    // ✅ Zone only (first part)
+    const zoneOnly = parts[0] ?? franchise.zone ?? "-";
+
+    // ✅ Address only (Brgy, Muni, Province) — remove Zone
+    const addressNoZone =
+      parts.length >= 2 ? parts.slice(1).join(", ") : fullAddr;
+
+    // Basic info
     sheet.getCell("C11").value = franchise.driverName ?? "";
-    sheet.getCell("C13").value = franchise.driver?.fullAddress ?? "";
+    sheet.getCell("C13").value = addressNoZone ?? "";
     sheet.getCell("I11").value = franchise.franchiseNo ?? "";
 
-    // 3️⃣ Status (New / Renew)
+    // Status
     sheet.getCell("I13").value = franchise.status === "New" ? "✔" : "";
     sheet.getCell("K13").value = franchise.status === "Renew" ? "✔" : "";
 
-    // 4️⃣ Zone & Renewal
-    sheet.getCell("A16").value = franchise.zone ?? "-";
-    sheet.getCell("F16").value = franchise.unit_count ?? "-";
-    console.log("RAW DATA:");
-    console.log(JSON.stringify(data, null, 2));
+    // Zone
+    sheet.getCell("A16").value = zoneOnly;
+    sheet.getCell("A16").font = { bold: true };
 
-    // 5️⃣ Vehicles (up to 2 units)
+    // ✅ Units (FIX: handle merged cell)
+
+    const count = Number(franchise.unit_count ?? 0);
+
+let unitText = "-";
+if (count === 1) unitText = "ONE (1) UNIT";
+else if (count === 2) unitText = "TWO (2) UNIT";
+
+const unitCell = sheet.getCell("F16") as any;
+const unitTarget = unitCell.isMerged ? unitCell.master : unitCell;
+
+unitTarget.value = unitText;
+unitTarget.font = { bold: true };
+unitTarget.alignment = { horizontal: "center", vertical: "middle" };
+
+    // SC number (Franchise-level)
+    sheet.getCell("K19").value = franchise.sc_no ?? "-";
+
+    // Vehicles
     const vehicles: any[] = franchise.vehicle_id
       ? [
-          franchise.driver.driver_vehicles.find(
+          franchise.driver?.driver_vehicles?.find(
             (v: { id: string | null | undefined }) =>
               v.id === franchise.vehicle_id,
           ),
-        ]
-      : (franchise.driver.driver_vehicles ?? []);
+        ].filter(Boolean)
+      : (franchise.driver?.driver_vehicles ?? []);
 
     if (vehicles[0]) {
       sheet.getCell("A19").value = vehicles[0].make ?? "";
@@ -50,7 +78,6 @@ export const generateFranchiseExcel = async (franchise: Franchise) => {
       sheet.getCell("D19").value = vehicles[0].motor_no ?? "";
       sheet.getCell("G19").value = vehicles[0].chassis_no ?? "";
       sheet.getCell("J19").value = vehicles[0].plate_no ?? "";
-      sheet.getCell("K19").value = vehicles[0].sc_no ?? "";
     }
 
     if (vehicles[1]) {
@@ -59,10 +86,9 @@ export const generateFranchiseExcel = async (franchise: Franchise) => {
       sheet.getCell("D20").value = vehicles[1].motor_no ?? "";
       sheet.getCell("G20").value = vehicles[1].chassis_no ?? "";
       sheet.getCell("J20").value = vehicles[1].plate_no ?? "";
-      sheet.getCell("K20").value = vehicles[1].sc_no ?? "";
     }
 
-    // 6️⃣ Dates
+    // Dates
     if (franchise.created_at) {
       const createdDate = new Date(franchise.created_at);
       sheet.getCell("E23").value = createdDate.toLocaleDateString();
@@ -73,7 +99,6 @@ export const generateFranchiseExcel = async (franchise: Franchise) => {
       sheet.getCell("I23").value = expiresDate.toLocaleDateString();
     }
 
-    // 7️⃣ Save Excel
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

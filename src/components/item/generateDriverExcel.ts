@@ -32,8 +32,10 @@ export const generateDriverExcel = async (driver: Driver) => {
     sheet.getCell("I14").value = address.province ?? "";
 
     // STATUS
-    sheet.getCell("I13").value = application.status === "New" ? "✔" : "";
-    sheet.getCell("K13").value = application.status === "Renewal" ? "✔" : "";
+    const status = (application.status ?? "").toString().trim().toLowerCase();
+
+sheet.getCell("I13").value = status === "new" ? "✔" : "";
+sheet.getCell("K13").value = status === "renew" || status === "renewal" ? "✔" : "";
 
     // OCCUPATION
     sheet.getCell("C16").value = driver.occupation ?? "";
@@ -58,7 +60,7 @@ export const generateDriverExcel = async (driver: Driver) => {
       sheet.getCell(`D${row}`).value = unit.motor_no ?? "";
       sheet.getCell(`G${row}`).value = unit.chassis_no ?? "";
       sheet.getCell(`J${row}`).value = unit.plate_no ?? "";
-      sheet.getCell(`K${row}`).value = unit.sc_no ?? "";
+      sheet.getCell(`K${row}`).value = application.sc_no ?? "";
 
       // ===== FORMAT DATE FROM SUPABASE =====
       const createdDate = new Date(driver.created_at);
