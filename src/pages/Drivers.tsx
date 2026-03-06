@@ -180,161 +180,286 @@ export default function Drivers() {
       {/* VIEW MODAL */}
       <Modal isopen={!!viewDriver} setonOpen={() => setViewDriver(null)}>
         {viewDriver && (
-          <div className="rounded-2xl overflow-hidden">
+          <div className="max-h-[85vh] overflow-y-auto rounded-2xl bg-gray-50">
             {/* HEADER */}
-            <div className="bg-gradient-to-r from-blue-900 to-blue-700 text-white px-6 py-4 flex justify-between items-center">
-              <h2 className="text-xl font-semibold">Driver Details</h2>
+            <div className="sticky top-0 z-10 bg-gradient-to-r from-blue-900 to-blue-700 px-6 py-4 shadow-sm">
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-white">
+                    Driver Details
+                  </h2>
+                  <p className="text-sm text-blue-100">
+                    Complete driver, application, and vehicle record
+                  </p>
+                </div>
 
-              {/* Print PDF */}
-              {viewDriver && (
-                <button
-                  onClick={() => generateDriverExcel(viewDriver)}
-                  className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
-                >
-                  Print PDF
-                </button>
-              )}
+                <div className="flex items-center gap-2">
+                  {/* Print PDF */}
+                  {viewDriver && (
+                    <button
+                      onClick={() => generateDriverExcel(viewDriver)}
+                      className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-blue-900 shadow hover:bg-gray-100 transition"
+                    >
+                      Print PDF
+                    </button>
+                  )}
 
-              {/* Edit button */}
-              <button
-                onClick={() => {
-                  setEditingDriver(viewDriver);
-                  setViewDriver(null);
-                  setOpen(true);
-                }}
-                className="px-4 py-1 text-sm bg-white text-blue-900 rounded hover:bg-gray-200"
-              >
-                Edit
-              </button>
+                  {/* Edit button */}
+                  <button
+                    onClick={() => {
+                      setEditingDriver(viewDriver);
+                      setViewDriver(null);
+                      setOpen(true);
+                    }}
+                    className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white shadow hover:bg-blue-600 transition"
+                  >
+                    Edit
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* BODY */}
             <div
               id="print-area"
-              className="bg-gray-100 px-8 py-6 space-y-8 max-h-[75vh] overflow-y-auto"
+              className="space-y-6 bg-gray-50 px-6 py-6 text-sm"
             >
-              {/* DRIVER INFO */}
-              <div>
-                <h3 className="text-md font-bold text-blue-900 mb-4">
-                  Driver Information
-                </h3>
+              {/* DRIVER INFORMATION */}
+              <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
+                <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
+                  <h3 className="text-lg font-semibold text-blue-900">
+                    Driver Information
+                  </h3>
+                </div>
 
-                <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
-                  <p className="font-semibold">Last Name:</p>
-                  <p>{viewDriver.last_name || "-"}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2">
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Last Name
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.last_name || "-"}
+                    </p>
+                  </div>
 
-                  <p className="font-semibold">First Name:</p>
-                  <p>{viewDriver.first_name || "-"}</p>
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      First Name
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.first_name || "-"}
+                    </p>
+                  </div>
 
-                  <p className="font-semibold">Middle Initial:</p>
-                  <p>{viewDriver.middle_initial || "-"}</p>
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Middle Initial
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.middle_initial || "-"}
+                    </p>
+                  </div>
 
-                  <p className="font-semibold">Occupation:</p>
-                  <p>{viewDriver.occupation || "-"}</p>
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Occupation
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.occupation || "-"}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="border-t border-gray-300" />
+              {/* ADDRESS INFORMATION */}
+              <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
+                <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
+                  <h3 className="text-lg font-semibold text-blue-900">
+                    Address Information
+                  </h3>
+                </div>
 
-              {/* ADDRESS INFO */}
-              <div>
-                <h3 className="text-md font-bold text-blue-900 mb-4">
-                  Address Information
-                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2">
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Zone
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.driver_addresses?.zone || "-"}
+                    </p>
+                  </div>
 
-                <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
-                  <p className="font-semibold">Zone:</p>
-                  <p>{viewDriver.driver_addresses?.zone || "-"}</p>
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Barangay
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.driver_addresses?.barangay || "-"}
+                    </p>
+                  </div>
 
-                  <p className="font-semibold">Barangay:</p>
-                  <p>{viewDriver.driver_addresses?.barangay || "-"}</p>
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Municipal
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.driver_addresses?.municipal || "-"}
+                    </p>
+                  </div>
 
-                  <p className="font-semibold">Municipal:</p>
-                  <p>{viewDriver.driver_addresses?.municipal || "-"}</p>
-
-                  <p className="font-semibold">Province:</p>
-                  <p>{viewDriver.driver_addresses?.province || "-"}</p>
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Province
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.driver_addresses?.province || "-"}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="border-t border-gray-300" />
+              {/* APPLICATION INFORMATION */}
+              <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
+                <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
+                  <h3 className="text-lg font-semibold text-blue-900">
+                    Application Information
+                  </h3>
+                </div>
 
-              {/* APPLICATION INFO */}
-              <div>
-                <h3 className="text-md font-bold text-blue-900 mb-4">
-                  Application Information
-                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2">
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Status
+                    </p>
+                    <div className="mt-1">
+                      <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-700">
+                        {viewDriver.driver_applications?.[0]?.status || "-"}
+                      </span>
+                    </div>
+                  </div>
 
-                <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
-                  <p className="font-semibold">Status:</p>
-                  <p>{viewDriver.driver_applications?.[0]?.status || "-"}</p>
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Ownership
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.driver_applications?.[0]?.ownership || "-"}
+                    </p>
+                  </div>
 
-                  <p className="font-semibold">Ownership:</p>
-                  <p>{viewDriver.driver_applications?.[0]?.ownership || "-"}</p>
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      SC No.
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.driver_applications?.[0]?.sc_no || "-"}
+                    </p>
+                  </div>
 
-                  <p className="font-semibold">SC No:</p>
-                  <p>{viewDriver.driver_applications?.[0]?.sc_no || "-"}</p>
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Units
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.driver_applications?.[0]?.unit_count || "-"}
+                    </p>
+                  </div>
 
-                  <p className="font-semibold">Units:</p>
-                  <p>
-                    {viewDriver.driver_applications?.[0]?.unit_count || "-"}
-                  </p>
-
-                  <p className="font-semibold">Date Applied:</p>
-                  <p>
-                    {viewDriver.driver_applications?.[0]?.date_applied
-                      ? new Date(
-                          viewDriver.driver_applications[0].date_applied,
-                        ).toLocaleDateString()
-                      : "-"}
-                  </p>
+                  <div className="border-b border-r border-gray-300 px-5 py-4 md:col-span-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Date Applied
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {viewDriver.driver_applications?.[0]?.date_applied
+                        ? new Date(
+                            viewDriver.driver_applications[0].date_applied,
+                          ).toLocaleDateString()
+                        : "-"}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="border-t border-gray-300" />
+              {/* VEHICLE INFORMATION */}
+              <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
+                <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
+                  <h3 className="text-lg font-semibold text-blue-900">
+                    Vehicle Information
+                  </h3>
+                </div>
 
-              {/* VEHICLE INFO */}
-              <div>
-                <h3 className="text-md font-bold text-blue-900 mb-4">
-                  Vehicle Information
-                </h3>
+                <div className="p-5">
+                  {viewDriver.driver_vehicles &&
+                  viewDriver.driver_vehicles.length > 0 ? (
+                    <div className="space-y-4">
+                      {viewDriver.driver_vehicles.map(
+                        (vehicle: any, index: number) => (
+                          <div
+                            key={index}
+                            className="overflow-hidden rounded-xl border border-gray-300 bg-gray-50"
+                          >
+                            <div className="border-b border-gray-300 bg-blue-50 px-4 py-3">
+                              <h4 className="font-semibold text-blue-700">
+                                Unit {index + 1}
+                              </h4>
+                            </div>
 
-                {viewDriver.driver_vehicles &&
-                viewDriver.driver_vehicles.length > 0 ? (
-                  viewDriver.driver_vehicles.map(
-                    (vehicle: any, index: number) => (
-                      <div
-                        key={index}
-                        className="mb-6 border rounded-lg p-4 bg-gray-50"
-                      >
-                        <h4 className="font-semibold text-sm text-gray-600 mb-3">
-                          Unit {index + 1}
-                        </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2">
+                              <div className="border-b border-r border-gray-300 px-4 py-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                  Make
+                                </p>
+                                <p className="mt-1 font-medium text-gray-900">
+                                  {vehicle.make || "-"}
+                                </p>
+                              </div>
 
-                        <div className="grid grid-cols-2 gap-y-4 text-gray-700 text-sm">
-                          <p className="font-semibold">Make:</p>
-                          <p>{vehicle.make || "-"}</p>
+                              <div className="border-b border-gray-300 px-4 py-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                  Model
+                                </p>
+                                <p className="mt-1 font-medium text-gray-900">
+                                  {vehicle.model || "-"}
+                                </p>
+                              </div>
 
-                          <p className="font-semibold">Model:</p>
-                          <p>{vehicle.model || "-"}</p>
+                              <div className="border-b border-r border-gray-300 px-4 py-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                  Motor No.
+                                </p>
+                                <p className="mt-1 font-medium text-gray-900">
+                                  {vehicle.motor_no || "-"}
+                                </p>
+                              </div>
 
-                          <p className="font-semibold">Motor No:</p>
-                          <p>{vehicle.motor_no || "-"}</p>
+                              <div className="border-b border-gray-300 px-4 py-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                  Chassis No.
+                                </p>
+                                <p className="mt-1 font-medium text-gray-900">
+                                  {vehicle.chassis_no || "-"}
+                                </p>
+                              </div>
 
-                          <p className="font-semibold">Chassis No:</p>
-                          <p>{vehicle.chassis_no || "-"}</p>
-
-                          <p className="font-semibold">Plate No:</p>
-                          <p>{vehicle.plate_no || "-"}</p>
-                        </div>
-                      </div>
-                    ),
-                  )
-                ) : (
-                  <p className="text-gray-500 text-sm">
-                    No vehicle information available.
-                  </p>
-                )}
+                              <div className="border-b border-r border-gray-300 px-4 py-3 md:col-span-2">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                  Plate No.
+                                </p>
+                                <p className="mt-1 font-medium text-gray-900">
+                                  {vehicle.plate_no || "-"}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-gray-500">
+                      No vehicle information available.
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

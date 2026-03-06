@@ -1,11 +1,11 @@
 // src/components/item/generateDriverExcel.ts
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
-import type { Driver } from "../item/Driver"; // adjust path if needed
+import type { Driver } from "../item/Driver";
 
 export const generateDriverExcel = async (driver: Driver) => {
   try {
-    const templateUrl = "/TemplateV2.xlsx"; // must be in public/
+    const templateUrl = "/TemplateV2.xlsx";
     const response = await fetch(templateUrl);
     if (!response.ok) throw new Error("Template not found");
 
@@ -13,7 +13,7 @@ export const generateDriverExcel = async (driver: Driver) => {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(arrayBuffer);
 
-    const sheet = workbook.worksheets[0]; // first worksheet
+    const sheet = workbook.worksheets[0];
     if (!sheet) throw new Error("Worksheet not found");
 
     const address = driver.driver_addresses ?? {};
@@ -33,14 +33,14 @@ export const generateDriverExcel = async (driver: Driver) => {
 
     // STATUS
     const status = (application.status ?? "").toString().trim().toLowerCase();
-
-sheet.getCell("I13").value = status === "new" ? "✔" : "";
-sheet.getCell("K13").value = status === "renew" || status === "renewal" ? "✔" : "";
+    sheet.getCell("I13").value = status === "new" ? "✔" : "";
+    sheet.getCell("K13").value =
+      status === "renew" || status === "renewal" ? "✔" : "";
 
     // OCCUPATION
     sheet.getCell("C16").value = driver.occupation ?? "";
 
-    // ========================= // OWNERSHIP // =========================
+    // OWNERSHIP
     sheet.getCell("J19").value =
       application.ownership === "Single Proprietor" ? "✔" : "";
     sheet.getCell("J20").value =
@@ -48,7 +48,7 @@ sheet.getCell("K13").value = status === "renew" || status === "renewal" ? "✔" 
     sheet.getCell("J21").value =
       application.ownership === "Cooperative" ? "✔" : "";
 
-    //======Unit====//
+    // UNIT
     sheet.getCell("C21").value = application.unit_count ?? "";
 
     // VEHICLES
@@ -61,44 +61,48 @@ sheet.getCell("K13").value = status === "renew" || status === "renewal" ? "✔" 
       sheet.getCell(`G${row}`).value = unit.chassis_no ?? "";
       sheet.getCell(`J${row}`).value = unit.plate_no ?? "";
       sheet.getCell(`K${row}`).value = application.sc_no ?? "";
-
-      // ===== FORMAT DATE FROM SUPABASE =====
-      const createdDate = new Date(driver.created_at);
-
-      const day = createdDate.getDate();
-      const month = createdDate.toLocaleString("en-PH", { month: "long" });
-      const year = createdDate.getFullYear();
-
-      const fullDate = createdDate.toLocaleDateString("en-PH", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-
-      // ===== FULL NAME =====
-      const fullName =
-        `${driver.first_name ?? ""} ${driver.middle_initial ?? ""} ${driver.last_name ?? ""}`.trim();
-
-      // ===== PLOT INTO EXCEL =====
-
-      // H29 - Full formatted date
-      sheet.getCell("H29").value = fullDate;
-
-      // H31 - Full name
-      sheet.getCell("H31").value = fullName;
-
-      // G34 - Day only
-      sheet.getCell("G34").value = day;
-
-      // I34 - Month (word)
-      sheet.getCell("I34").value = month;
-
-      // K34 - Year
-      sheet.getCell("K34").value = year;
-
-      // B36 - Date again
-      sheet.getCell("B36").value = fullDate;
     });
+
+    // ===== DATE SOURCE =====
+    // Prefer application date if available, otherwise fallback to driver.created_at
+    const rawDate =
+      application.date_applied ?? driver.created_at ?? null;
+
+    console.log("Export raw date:", rawDate);
+
+    if (!rawDate) {
+      throw new Error("No valid date found for export");
+    }
+
+    const createdDate = new Date(rawDate);
+
+    if (isNaN(createdDate.getTime())) {
+      throw new Error(`Invalid date for export: ${rawDate}`);
+    }
+
+    const day = createdDate.getDate();
+    const month = createdDate.toLocaleString("en-PH", { month: "long" });
+    const year = createdDate.getFullYear();
+
+    const fullDate = createdDate.toLocaleDateString("en-PH", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+    // FULL NAME
+    const fullName =
+      `${driver.first_name ?? ""} ${driver.middle_initial ?? ""} ${driver.last_name ?? ""}`
+        .replace(/\s+/g, " ")
+        .trim();
+
+    // DATE + NAME PLOT
+    sheet.getCell("H29").value = fullDate;
+    sheet.getCell("H31").value = fullName;
+    sheet.getCell("G34").value = day;
+    sheet.getCell("I34").value = month;
+    sheet.getCell("K34").value = year;
+    sheet.getCell("B36").value = fullDate;
 
     // SAVE EXCEL
     const buffer = await workbook.xlsx.writeBuffer();
@@ -106,7 +110,7 @@ sheet.getCell("K13").value = status === "renew" || status === "renewal" ? "✔" 
       new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       }),
-      `${driver.last_name}_${driver.first_name}.xlsx`,
+      `${driver.last_name ?? "Driver"}_${driver.first_name ?? ""}.xlsx`,
     );
   } catch (err) {
     console.error("Failed to export driver Excel:", err);

@@ -162,11 +162,21 @@ export default function AddFranchiseModal({
           franchise_no: form.franchise_no.trim(),
           status: form.status,
           driver_id: form.driver_id,
+          unit_no: form.unit_no ?? data.unit_no,
+          unit_count: form.unit_count ?? data.unit_count,
         };
 
-        if (form.status === "Renew") {
-          const now = new Date();
+        const now = new Date();
+        const currentExpiry = data.expires_at
+          ? new Date(data.expires_at)
+          : null;
+        const isExpired = currentExpiry ? currentExpiry < now : false;
+
+        // ✅ If renewing OR editing an already expired franchise,
+        // reset dates so it becomes active again
+        if (form.status === "Renew" || isExpired) {
           updateData.created_at = now.toISOString();
+
           const newExpires = new Date(now);
           newExpires.setFullYear(newExpires.getFullYear() + 3);
           updateData.expires_at = newExpires.toISOString();
@@ -200,28 +210,30 @@ export default function AddFranchiseModal({
     "w-full bg-blue-50 border border-blue-300 px-2 h-9 text-sm rounded focus:outline-none focus:ring-2 focus:ring-blue-400";
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex justify-center items-center p-3">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden">
-        <div className="flex justify-between items-center px-4 py-3 border-b">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+      <div className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-4">
           <div>
-            <h2 className="text-base font-semibold">
+            <h2 className="text-xl font-bold text-gray-900">
               {data ? "Edit Franchise" : "Add Franchise"}
             </h2>
-            <p className="text-xs text-gray-500">Franchise information</p>
+            <p className="text-sm text-gray-500">Franchise information</p>
           </div>
 
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 text-lg"
+            className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-800 text-xl text-white transition hover:bg-gray-700"
           >
             ×
           </button>
         </div>
 
-        <div className="p-4 space-y-4">
+        <div className="max-h-[70vh] overflow-y-auto bg-gray-50 px-6 py-6 space-y-6">
           {/* Franchise No */}
-          <div>
-            <label className="text-sm font-semibold">Franchise No.</label>
+          <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
+            <label className="mb-2 block text-sm font-semibold text-gray-800">
+              Franchise No.
+            </label>
             <Input
               value={form.franchise_no}
               onChange={(e) =>
@@ -232,13 +244,15 @@ export default function AddFranchiseModal({
           </div>
 
           {/* Driver Select */}
-          <div>
-            <label className="text-sm font-semibold">Assign Driver</label>
+          <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
+            <label className="mb-2 block text-sm font-semibold text-gray-800">
+              Assign Driver
+            </label>
             <select
               name="driver_id"
               value={form.driver_id}
               onChange={handleChange}
-              className={inputClass}
+              className={`${inputClass} w-full`}
             >
               <option value="">Select Driver</option>
               {drivers.map((driver) => (
@@ -256,47 +270,89 @@ export default function AddFranchiseModal({
 
           {/* Vehicle(s) Select */}
           {form.driver_id && (
-            <div className="mb-4">
-              <label className="text-sm font-semibold">Select Vehicle(s)</label>
-              <select
-                multiple
-                value={form.vehicle_ids}
-                onChange={(e) => {
-                  const selected = Array.from(
-                    e.target.selectedOptions,
-                    (o) => o.value,
-                  );
-                  if (selected.length > 2) {
-                    toast.error("You can only select up to 2 vehicles");
-                    return;
-                  }
-                  setForm({
-                    ...form,
-                    vehicle_ids: selected,
-                    unit_count: selected.length || 1, // ✅ count of vehicles
-                    unit_no: `Unit ${selected.length || 1}`, // ✅ display unit
-                  });
-                }}
-                className={inputClass}
-              >
-                {vehicles.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.make} {vehicle.model} — {vehicle.plate_no}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-gray-500">Select up to 2 vehicles</p>
+            <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
+                Select Vehicle(s)
+              </label>
+
+              {vehicles.length > 0 ? (
+                <div className="space-y-3">
+                  {vehicles.map((vehicle) => {
+                    const checked = form.vehicle_ids.includes(vehicle.id);
+
+                    return (
+                      <label
+                        key={vehicle.id}
+                        className={`flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition ${
+                          checked
+                            ? "border-blue-500 bg-blue-50"
+                            : "border-gray-200 bg-gray-50 hover:border-blue-300 hover:bg-blue-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            let selected = [...form.vehicle_ids];
+
+                            if (e.target.checked) {
+                              if (selected.length >= 2) {
+                                toast.error(
+                                  "You can only select up to 2 vehicles",
+                                );
+                                return;
+                              }
+                              selected.push(vehicle.id);
+                            } else {
+                              selected = selected.filter(
+                                (id) => id !== vehicle.id,
+                              );
+                            }
+
+                            setForm({
+                              ...form,
+                              vehicle_ids: selected,
+                              unit_count: selected.length || 1,
+                              unit_no: `Unit ${selected.length || 1}`,
+                            });
+                          }}
+                          className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">
+                            {vehicle.make} {vehicle.model}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            Plate No: {vehicle.plate_no || "-"}
+                          </p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">
+                  No vehicles available for this driver.
+                </div>
+              )}
+
+              <p className="mt-2 text-xs text-gray-500">
+                Select up to 2 vehicles
+              </p>
             </div>
           )}
 
           {/* Status */}
-          <div>
-            <label className="text-sm font-semibold">Status</label>
+          <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
+            <label className="mb-2 block text-sm font-semibold text-gray-800">
+              Status
+            </label>
             <select
               name="status"
               value={form.status}
               onChange={handleChange}
-              className={inputClass}
+              className={`${inputClass} w-full`}
               required
             >
               <option value="">Select Status</option>
@@ -306,16 +362,16 @@ export default function AddFranchiseModal({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 px-4 py-3 border-t bg-gray-50">
+        <div className="flex justify-end gap-3 border-t border-gray-200 bg-white px-6 py-4">
           <button
             onClick={onClose}
-            className="px-3 py-1.5 text-sm rounded border hover:bg-gray-100"
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
-            className="px-4 py-1.5 text-sm rounded bg-blue-600 text-white font-medium hover:bg-blue-700"
+            className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
           >
             Save
           </button>

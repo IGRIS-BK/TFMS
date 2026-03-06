@@ -187,7 +187,7 @@ const Driver = ({ driver, index, onView }: Props) => {
         <td className="border px-2 py-2 text-center space-x-2">
           <button
             onClick={() => onView(driver)}
-            className="px-2 py-1 text-xs bg-gray-600 text-white rounded hover:bg-gray-700"
+            className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 transition"
           >
             View
           </button>

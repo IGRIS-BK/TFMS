@@ -162,74 +162,79 @@ export default function FranchiseTable({
     }
   };
 
+  const franchiseDetailStatus =
+    selectedFranchise && isExpiredByDate(resolveExpiry(selectedFranchise))
+      ? "Expired"
+      : (selectedFranchise?.status ?? "-");
+
   return (
     <>
       {/* ✅ Modern container (same design style) */}
-      <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl border-2 border-gray-300 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="min-w-max w-full text-sm table-auto border-separate border-spacing-0">
             {/* ✅ Sticky modern header */}
-            <thead className="sticky top-0 z-10 bg-gray-50/90 backdrop-blur text-gray-800">
+            <thead className="sticky top-0 z-10 bg-gray-100/95 backdrop-blur text-gray-800">
               <tr>
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap"
                 >
                   Franchise No.
                 </th>
 
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-r border-gray-200 text-center whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
                 >
                   Date Created
                 </th>
 
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-r border-gray-200 text-center whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
                 >
                   Expiration
                 </th>
 
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap"
                 >
                   Stat (N/R/E)
                 </th>
 
                 <th
                   colSpan={3}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-r border-gray-200 text-center whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
                 >
                   Name
                 </th>
 
                 <th
                   colSpan={4}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-r border-gray-200 text-center whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
                 >
                   Address
                 </th>
 
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-r border-gray-200 text-center whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
                 >
                   Unit
                 </th>
 
                 <th
                   colSpan={6}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-gray-200 text-center whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
                 >
                   Motor
                 </th>
 
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-700 border-b border-gray-200 text-center whitespace-nowrap"
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-gray-300 text-center whitespace-nowrap"
                 >
                   Actions
                 </th>
@@ -237,57 +242,57 @@ export default function FranchiseTable({
 
               <tr>
                 {/* Name */}
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Last
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   First
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Middle
                 </th>
 
                 {/* Address */}
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Zone
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Brgy
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   City
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Province
                 </th>
 
                 {/* Motor */}
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Make
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Model
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Motor no.
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Chassis No.
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-r border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Plate No.
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-700 border-b border-gray-200 whitespace-nowrap">
+                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Sc No.
                 </th>
               </tr>
             </thead>
 
             {/* ✅ Zebra rows like modern tables */}
-            <tbody className="[&>tr:nth-child(even)]:bg-gray-50/40">
+            <tbody className="[&>tr:nth-child(even)]:bg-gray-50/50">
               {paginatedData.length === 0 && (
                 <tr className="text-center text-gray-400">
-                  <td colSpan={17} className="py-10">
+                  <td colSpan={18} className="py-10 border-b border-gray-300">
                     No franchise records found.
                   </td>
                 </tr>
@@ -299,21 +304,21 @@ export default function FranchiseTable({
                 return (
                   <tr
                     key={row.id}
-                    className="border-b border-gray-100 hover:bg-gray-50/70 transition-colors"
+                    className="hover:bg-gray-50/80 transition-colors"
                   >
-                    <td className="px-4 py-3 border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.franchise_no}
                     </td>
 
-                    <td className="px-4 py-3 text-xs text-center border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs text-center border-b border-r border-gray-300 whitespace-nowrap">
                       {formatDateOnly(row.created_at)}
                     </td>
 
-                    <td className="px-4 py-3 text-xs text-center border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs text-center border-b border-r border-gray-300 whitespace-nowrap">
                       {formatDateOnly(resolveExpiry(row))}
                     </td>
 
-                    <td className="px-4 py-3 text-center border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-center border-b border-r border-gray-300 whitespace-nowrap">
                       {(() => {
                         const expiry = resolveExpiry(row);
                         const isExpired = isExpiredByDate(expiry);
@@ -325,7 +330,7 @@ export default function FranchiseTable({
                                 className={`inline-flex items-center justify-center w-5 h-5 border rounded-md ${
                                   row.status === "New" && !isExpired
                                     ? "bg-emerald-600 border-emerald-600"
-                                    : "border-gray-300 bg-white"
+                                    : "border-gray-400 bg-white"
                                 }`}
                               >
                                 {row.status === "New" && !isExpired && (
@@ -344,7 +349,7 @@ export default function FranchiseTable({
                                 className={`inline-flex items-center justify-center w-5 h-5 border rounded-md ${
                                   row.status === "Renew" && !isExpired
                                     ? "bg-emerald-600 border-emerald-600"
-                                    : "border-gray-300 bg-white"
+                                    : "border-gray-400 bg-white"
                                 }`}
                               >
                                 {row.status === "Renew" && !isExpired && (
@@ -363,7 +368,7 @@ export default function FranchiseTable({
                                 className={`inline-flex items-center justify-center w-5 h-5 border rounded-md ${
                                   isExpired
                                     ? "bg-red-600 border-red-600"
-                                    : "border-gray-300 bg-white"
+                                    : "border-gray-400 bg-white"
                                 }`}
                               >
                                 {isExpired && (
@@ -381,42 +386,42 @@ export default function FranchiseTable({
                       })()}
                     </td>
 
-                    <td className="px-4 py-3 border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.last_name}
                     </td>
-                    <td className="px-4 py-3 border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.first_name}
                     </td>
-                    <td className="px-4 py-3 border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.middle_initial}
                     </td>
 
-                    <td className="px-4 py-3 border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.zone}
                     </td>
-                    <td className="px-4 py-3 border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.barangay}
                     </td>
-                    <td className="px-4 py-3 border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.city}
                     </td>
-                    <td className="px-4 py-3 border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.province}
                     </td>
 
-                    <td className="px-4 py-3 text-center text-xs border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-center text-xs border-b border-r border-gray-300 whitespace-nowrap">
                       {row.unit_no ?? "-"}
                     </td>
 
-                    {/* ✅ Vehicles with real divider */}
-                    <td className="px-4 py-3 text-xs border-r border-gray-100 whitespace-nowrap">
+                    {/* ✅ Vehicles with stronger divider */}
+                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
                       {vehicles.length > 0 ? (
                         <div className="flex">
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
                               className={`px-2 ${
-                                i > 0 ? "border-l border-gray-300" : ""
+                                i > 0 ? "border-l border-gray-400" : ""
                               }`}
                             >
                               {v.make ?? "-"}
@@ -428,14 +433,14 @@ export default function FranchiseTable({
                       )}
                     </td>
 
-                    <td className="px-4 py-3 text-xs border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
                       {vehicles.length > 0 ? (
                         <div className="flex">
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
                               className={`px-2 ${
-                                i > 0 ? "border-l border-gray-300" : ""
+                                i > 0 ? "border-l border-gray-400" : ""
                               }`}
                             >
                               {v.model ?? "-"}
@@ -447,14 +452,14 @@ export default function FranchiseTable({
                       )}
                     </td>
 
-                    <td className="px-4 py-3 text-xs border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
                       {vehicles.length > 0 ? (
                         <div className="flex">
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
                               className={`px-2 ${
-                                i > 0 ? "border-l border-gray-300" : ""
+                                i > 0 ? "border-l border-gray-400" : ""
                               }`}
                             >
                               {v.motor_no ?? "-"}
@@ -466,14 +471,14 @@ export default function FranchiseTable({
                       )}
                     </td>
 
-                    <td className="px-4 py-3 text-xs border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
                       {vehicles.length > 0 ? (
                         <div className="flex">
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
                               className={`px-2 ${
-                                i > 0 ? "border-l border-gray-300" : ""
+                                i > 0 ? "border-l border-gray-400" : ""
                               }`}
                             >
                               {v.chassis_no ?? "-"}
@@ -485,14 +490,14 @@ export default function FranchiseTable({
                       )}
                     </td>
 
-                    <td className="px-4 py-3 text-xs border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
                       {vehicles.length > 0 ? (
                         <div className="flex">
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
                               className={`px-2 ${
-                                i > 0 ? "border-l border-gray-300" : ""
+                                i > 0 ? "border-l border-gray-400" : ""
                               }`}
                             >
                               {v.plate_no ?? "-"}
@@ -504,11 +509,11 @@ export default function FranchiseTable({
                       )}
                     </td>
 
-                    <td className="px-4 py-3 text-xs border-r border-gray-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
                       {row.sc_no ?? "-"}
                     </td>
 
-                    <td className="px-4 py-3 text-center whitespace-nowrap">
+                    <td className="px-4 py-3 text-center border-b border-gray-300 whitespace-nowrap">
                       <button
                         onClick={() => handleView(row)}
                         className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 transition"
@@ -551,107 +556,216 @@ export default function FranchiseTable({
 
       <Modal isopen={isModalOpen} setonOpen={setIsModalOpen}>
         {selectedFranchise && (
-          <div className="max-h-[80vh] overflow-y-auto rounded-xl">
-            <div className="bg-gradient-to-r from-blue-800 to-blue-600 text-white px-6 py-4 flex justify-between items-center rounded-t-xl">
-              <h2 className="text-xl font-semibold">Franchise Details</h2>
+          <div className="max-h-[85vh] overflow-y-auto rounded-2xl bg-gray-50">
+            {/* Header */}
+            <div className="sticky top-0 z-10 rounded-t-2xl bg-gradient-to-r from-blue-800 to-blue-600 px-6 py-4 shadow-sm">
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-white">
+                    Franchise Details
+                  </h2>
+                  <p className="text-sm text-blue-100">
+                    Complete franchise and vehicle record
+                  </p>
+                </div>
 
-              <button
-                onClick={() =>
-                  generateFranchiseExcel(mapRowToFranchise(selectedFranchise))
-                }
-                className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
-              >
-                Print Franchise
-              </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() =>
+                      generateFranchiseExcel(
+                        mapRowToFranchise(selectedFranchise),
+                      )
+                    }
+                    className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white shadow hover:bg-blue-700 transition"
+                  >
+                    Print Franchise
+                  </button>
 
-              <button
-                onClick={() => {
-                  onEdit(selectedFranchise);
-                  setIsModalOpen(false);
-                }}
-                className="bg-white text-blue-700 px-4 py-1 rounded shadow text-sm font-medium"
-              >
-                Edit
-              </button>
+                  <button
+                    onClick={() => {
+                      onEdit(selectedFranchise);
+                      setIsModalOpen(false);
+                    }}
+                    className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-blue-700 shadow hover:bg-blue-50 transition"
+                  >
+                    Edit
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <div id="print-area" className="px-6 py-6 space-y-6 text-sm">
-              <div>
-                <h3 className="text-blue-800 font-semibold text-lg mb-3">
-                  Franchise Information
-                </h3>
-                <p>
-                  <strong>Franchise No:</strong>{" "}
-                  {selectedFranchise.franchise_no}
-                </p>
-                <p>
-                  <strong>Date Created:</strong>{" "}
-                  {formatDateOnly(selectedFranchise.created_at)}
-                </p>
-                <p>
-                  <strong>Expiration:</strong>{" "}
-                  {formatDateOnly(resolveExpiry(selectedFranchise))}
-                </p>
-                <p>
-                  <strong>Status:</strong> {selectedFranchise.status}
-                </p>
-                <p>
-                  <strong>Name:</strong> {selectedFranchise.last_name},{" "}
-                  {selectedFranchise.first_name}{" "}
-                  {selectedFranchise.middle_initial}
-                </p>
+            {/* Body */}
+            <div id="print-area" className="space-y-6 px-6 py-6 text-sm">
+              {/* Franchise Information Card */}
+              <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
+                <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
+                  <h3 className="text-lg font-semibold text-blue-800">
+                    Franchise Information
+                  </h3>
+                </div>
 
-                <p>
-                  <strong>Address:</strong> {selectedFranchise.zone},{" "}
-                  {selectedFranchise.barangay}, {selectedFranchise.city},{" "}
-                  {selectedFranchise.province}
-                </p>
+                <div className="grid grid-cols-1 gap-0 md:grid-cols-2">
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Franchise No.
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {selectedFranchise.franchise_no}
+                    </p>
+                  </div>
+
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Status
+                    </p>
+                    <div className="mt-1">
+                      <span
+                        className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold ${
+                          franchiseDetailStatus === "Expired"
+                            ? "bg-red-100 text-red-700"
+                            : franchiseDetailStatus === "Renew"
+                              ? "bg-amber-100 text-amber-700"
+                              : "bg-emerald-100 text-emerald-700"
+                        }`}
+                      >
+                        {franchiseDetailStatus}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Date Created
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {formatDateOnly(selectedFranchise.created_at)}
+                    </p>
+                  </div>
+
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Expiration
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {formatDateOnly(resolveExpiry(selectedFranchise))}
+                    </p>
+                  </div>
+
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Name
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {selectedFranchise.last_name},{" "}
+                      {selectedFranchise.first_name}{" "}
+                      {selectedFranchise.middle_initial}
+                    </p>
+                  </div>
+
+                  <div className="border-b border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Address
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {selectedFranchise.zone}, {selectedFranchise.barangay},{" "}
+                      {selectedFranchise.city}, {selectedFranchise.province}
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <h3 className="text-blue-800 font-semibold text-lg mb-3">
-                  Vehicle Information
-                </h3>
+              {/* Vehicle Information Card */}
+              <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
+                <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
+                  <h3 className="text-lg font-semibold text-blue-800">
+                    Vehicle Information
+                  </h3>
+                </div>
 
-                {(Array.isArray(selectedFranchise.vehicle)
-                  ? selectedFranchise.vehicle
-                  : []
-                ).length > 0 ? (
-                  (Array.isArray(selectedFranchise.vehicle)
+                <div className="p-5">
+                  {(Array.isArray(selectedFranchise.vehicle)
                     ? selectedFranchise.vehicle
                     : []
-                  ).map((v, idx) => (
-                    <div
-                      key={v.id || idx}
-                      className="space-y-2 border-b border-gray-200 pb-3 mb-3"
-                    >
-                      <p className="font-semibold text-blue-700">
-                        Unit {idx + 1}
-                      </p>
+                  ).length > 0 ? (
+                    <div className="space-y-4">
+                      {(Array.isArray(selectedFranchise.vehicle)
+                        ? selectedFranchise.vehicle
+                        : []
+                      ).map((v, idx) => (
+                        <div
+                          key={v.id || idx}
+                          className="overflow-hidden rounded-xl border border-gray-300 bg-gray-50"
+                        >
+                          <div className="border-b border-gray-300 bg-blue-50 px-4 py-3">
+                            <h4 className="font-semibold text-blue-700">
+                              Unit {idx + 1}
+                            </h4>
+                          </div>
 
-                      <p>
-                        <strong>Make:</strong> {v.make ?? "-"}
-                      </p>
-                      <p>
-                        <strong>Model:</strong> {v.model ?? "-"}
-                      </p>
-                      <p>
-                        <strong>Motor No:</strong> {v.motor_no ?? "-"}
-                      </p>
-                      <p>
-                        <strong>Plate No:</strong> {v.plate_no ?? "-"}
-                      </p>
-                      <p>
-                        <strong>Chassis No:</strong> {v.chassis_no ?? "-"}
-                      </p>
-                      <p>
-                        <strong>SC No:</strong> {selectedFranchise.sc_no ?? "-"}
-                      </p>
+                          <div className="grid grid-cols-1 md:grid-cols-2">
+                            <div className="border-b border-r border-gray-300 px-4 py-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Make
+                              </p>
+                              <p className="mt-1 font-medium text-gray-900">
+                                {v.make ?? "-"}
+                              </p>
+                            </div>
+
+                            <div className="border-b border-gray-300 px-4 py-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Model
+                              </p>
+                              <p className="mt-1 font-medium text-gray-900">
+                                {v.model ?? "-"}
+                              </p>
+                            </div>
+
+                            <div className="border-b border-r border-gray-300 px-4 py-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Motor No.
+                              </p>
+                              <p className="mt-1 font-medium text-gray-900">
+                                {v.motor_no ?? "-"}
+                              </p>
+                            </div>
+
+                            <div className="border-b border-gray-300 px-4 py-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Plate No.
+                              </p>
+                              <p className="mt-1 font-medium text-gray-900">
+                                {v.plate_no ?? "-"}
+                              </p>
+                            </div>
+
+                            <div className="border-b border-r border-gray-300 px-4 py-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Chassis No.
+                              </p>
+                              <p className="mt-1 font-medium text-gray-900">
+                                {v.chassis_no ?? "-"}
+                              </p>
+                            </div>
+
+                            <div className="border-b border-gray-300 px-4 py-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                SC No.
+                              </p>
+                              <p className="mt-1 font-medium text-gray-900">
+                                {selectedFranchise.sc_no ?? "-"}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  ))
-                ) : (
-                  <p>-</p>
-                )}
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-gray-500">
+                      No vehicle information available.
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

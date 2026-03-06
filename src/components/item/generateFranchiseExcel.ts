@@ -44,20 +44,19 @@ export const generateFranchiseExcel = async (franchise: Franchise) => {
     sheet.getCell("A16").value = zoneOnly;
     sheet.getCell("A16").font = { bold: true };
 
-    // ✅ Units (FIX: handle merged cell)
-
+    // ✅ Units
     const count = Number(franchise.unit_count ?? 0);
 
-let unitText = "-";
-if (count === 1) unitText = "ONE (1) UNIT";
-else if (count === 2) unitText = "TWO (2) UNIT";
+    let unitText = "-";
+    if (count === 1) unitText = "ONE (1) UNIT";
+    else if (count === 2) unitText = "TWO (2) UNIT";
 
-const unitCell = sheet.getCell("F16") as any;
-const unitTarget = unitCell.isMerged ? unitCell.master : unitCell;
+    const unitCell = sheet.getCell("F16") as any;
+    const unitTarget = unitCell.isMerged ? unitCell.master : unitCell;
 
-unitTarget.value = unitText;
-unitTarget.font = { bold: true };
-unitTarget.alignment = { horizontal: "center", vertical: "middle" };
+    unitTarget.value = unitText;
+    unitTarget.font = { bold: true };
+    unitTarget.alignment = { horizontal: "center", vertical: "middle" };
 
     // SC number (Franchise-level)
     sheet.getCell("K19").value = franchise.sc_no ?? "-";
@@ -91,12 +90,30 @@ unitTarget.alignment = { horizontal: "center", vertical: "middle" };
     // Dates
     if (franchise.created_at) {
       const createdDate = new Date(franchise.created_at);
-      sheet.getCell("E23").value = createdDate.toLocaleDateString();
+
+      if (!isNaN(createdDate.getTime())) {
+        const formattedCreated = createdDate.toLocaleDateString("en-PH", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+
+        sheet.getCell("E23").value = formattedCreated;
+      }
     }
 
     if (franchise.expires_at) {
       const expiresDate = new Date(franchise.expires_at);
-      sheet.getCell("I23").value = expiresDate.toLocaleDateString();
+
+      if (!isNaN(expiresDate.getTime())) {
+        const formattedExpires = expiresDate.toLocaleDateString("en-PH", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+
+        sheet.getCell("I23").value = formattedExpires;
+      }
     }
 
     const buffer = await workbook.xlsx.writeBuffer();
