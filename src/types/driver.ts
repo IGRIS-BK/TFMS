@@ -1,4 +1,4 @@
-export type Rider = {
+export type Riders = {
   id: string
   full_name: string
   license_no: string

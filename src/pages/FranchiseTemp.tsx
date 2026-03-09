@@ -150,50 +150,6 @@ export default function Franchise() {
     await loadFranchises();
   }
 
-  /* ================= SAVE ================= */
-  async function handleSave(updated: FranchiseDB) {
-    if (!updated.driver_id) {
-      alert("You must select a driver");
-      return;
-    }
-
-    let error;
-
-    if (updated.id) {
-      const res = await supabase
-        .from("franchises")
-        .update({
-          sc_no: updated.sc_no,
-          status: updated.status,
-          driver_id: updated.driver_id,
-          unit_no: updated.unit_no,
-          unit_count: updated.unit_count,
-        })
-        .eq("id", updated.id);
-
-      error = res.error;
-    } else {
-      const res = await supabase.from("franchises").insert({
-        sc_no: updated.sc_no,
-        status: updated.status,
-        driver_id: updated.driver_id,
-        unit_no: updated.unit_no,
-        unit_count: updated.unit_count,
-      });
-
-      error = res.error;
-    }
-
-    if (error) {
-      alert("Save failed");
-      console.error(error);
-      return;
-    }
-
-    setOpen(false);
-    setSelected(null);
-    loadFranchises();
-  }
 
   /* ================= UI ================= */
   return (
@@ -279,7 +235,6 @@ export default function Franchise() {
           data={selected}
           drivers={drivers}
           onClose={() => setOpen(false)}
-          onSave={handleSave}
           reloadFranchises={loadFranchises}
         />
       )}

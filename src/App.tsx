@@ -7,6 +7,7 @@ import Dashboard from "./pages/DashboardTemp"
 import Drivers from "./pages/Drivers"
 import FranchiseTemp from "./pages/FranchiseTemp"
 import DashboardLayout from "./layouts/DashboardLayout"
+import ResetPassword from "./pages/ResetPassword";
 
 export default function App() {
   const [session, setSession] = useState<any>(null)
@@ -40,6 +41,8 @@ export default function App() {
         path="/login"
         element={session ? <Navigate to="/dashboard" /> : <LoginTemp />}
       />
+
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* PROTECTED DASHBOARD AREA */}
       {session && (
