@@ -25,41 +25,44 @@ export default function Sidebar() {
   return (
     <aside
       className={`h-screen flex flex-col shrink-0 z-30 transition-all duration-300
-        bg-gradient-to-b from-slate-900 to-slate-800 text-white shadow-2xl
-        ${collapsed ? "w-20" : "w-64"}
-      `}
+      bg-gradient-to-b from-red-700 to-red-600 text-white shadow-2xl
+      ${collapsed ? "w-20" : "w-64"}
+    `}
     >
       {/* HEADER */}
-      <div className="p-5 flex items-center justify-between border-b border-white/10">
+      <div className="p-5 flex items-center justify-between border-b border-white/20">
         {!collapsed && (
           <div>
             <h2 className="text-lg font-bold tracking-wide">
-              Admin<span className="text-blue-400">Panel</span>
+              Admin<span className="text-white/80">Tricycle</span>
             </h2>
-            <p className="text-[10px] text-gray-400 mt-1">Management System</p>
+            <p className="text-[10px] text-red-100 mt-1">Management System</p>
           </div>
         )}
 
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="p-2 rounded-lg hover:bg-white/10 transition"
+          className="p-2 rounded-lg bg-red-600 border border-white/80
+  shadow-[0_4px_12px_rgba(255,255,255,0.25)]
+  hover:bg-red-500 hover:shadow-[0_6px_16px_rgba(255,255,255,0.35)]
+  transition"
         >
-          <Menu className="h-5 w-5 text-gray-300" />
+          <Menu className="h-5 w-5 text-white" />
         </button>
       </div>
 
       {/* NAV */}
-      <nav className="flex flex-col gap-2 px-3 py-4 flex-1 overflow-y-auto">
+      <nav className="flex flex-col gap-3 px-3 py-4 flex-1 overflow-y-auto">
         {/* Dashboard */}
         <Button
           variant="ghost"
           className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
-            ${
-              isActive("/")
-                ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg"
-                : "text-gray-300 hover:bg-white/10 hover:text-white"
-            }
-          `}
+        border border-white/70
+        ${
+          isActive("/")
+            ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
+            : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
+        }`}
           onClick={() => navigate("/")}
         >
           <LayoutDashboard className="h-5 w-5" />
@@ -70,28 +73,28 @@ export default function Sidebar() {
         <Button
           variant="ghost"
           className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
-            ${
-              isActive("/drivers")
-                ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg"
-                : "text-gray-300 hover:bg-white/10 hover:text-white"
-            }
-          `}
+        border border-white/70
+        ${
+          isActive("/drivers")
+            ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
+            : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
+        }`}
           onClick={() => navigate("/drivers")}
         >
           <Users className="h-5 w-5" />
-          {!collapsed && "Drivers Directory"}
+          {!collapsed && "Operators"}
         </Button>
 
         {/* Franchise */}
         <Button
           variant="ghost"
           className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
-            ${
-              isActive("/franchises")
-                ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-lg"
-                : "text-gray-300 hover:bg-white/10 hover:text-white"
-            }
-          `}
+        border border-white/70
+        ${
+          isActive("/franchises")
+            ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
+            : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
+        }`}
           onClick={() => navigate("/franchises")}
         >
           <Store className="h-5 w-5" />
@@ -100,10 +103,13 @@ export default function Sidebar() {
       </nav>
 
       {/* LOGOUT */}
-      <div className="p-4 border-t border-white/10">
+      <div className="p-4 border-t border-white/20">
         <Button
           variant="ghost"
-          className="w-full justify-start gap-3 rounded-xl text-gray-300 hover:bg-red-500/10 hover:text-red-400 transition"
+          className="w-full justify-start gap-3 rounded-xl border border-white/70
+        bg-red-500 text-white hover:bg-red-600
+        shadow-[0_4px_14px_rgba(255,255,255,0.18)]
+        transition"
           onClick={logout}
         >
           <LogOut className="h-4 w-4" />

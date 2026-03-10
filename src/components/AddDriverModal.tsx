@@ -353,9 +353,9 @@ export default function AddDriverModal({
         <div className="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-4">
           <div>
             <h2 className="text-xl font-bold text-gray-900">
-              {editingDriver ? "Edit Driver" : "Add Driver"}
+              {editingDriver ? "Edit Operator" : "Add Operator"}
             </h2>
-            <p className="text-sm text-gray-500">Driver information</p>
+            <p className="text-sm text-gray-500">Operators information</p>
           </div>
 
           <button
@@ -411,7 +411,7 @@ export default function AddDriverModal({
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
               <h3 className="mb-3 text-sm font-semibold text-gray-800">
-                Driver Name
+                Operators Name
               </h3>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

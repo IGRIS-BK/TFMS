@@ -69,10 +69,10 @@ export default function Drivers() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-5">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">
-            Drivers Directory
+            Operators Directory
           </h1>
           <p className="text-gray-500 mt-1">
-            View and manage all registered tricycle drivers.
+            View and manage all registered tricycle Operators.
           </p>
         </div>
 
@@ -84,7 +84,7 @@ export default function Drivers() {
           className="shadow-[0_10px_25px_-5px_rgba(156,213,255,0.8),0_6px_10px_-4px_rgba(156,213,255,0.5)] rounded-lg p-6"
         >
           <Plus className="mr-2 h-4 w-4" />
-          Add New Driver
+          Add New Operator
         </Button>
       </div>
 
