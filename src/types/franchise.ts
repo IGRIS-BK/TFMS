@@ -17,13 +17,22 @@ export interface Franchise {
 
 export type FranchiseWithExpiry = {
   id: string;
-  created_at: string | null;
-  driver_id: string;
-  franchise_no: string | null;
-  sc_no: string | null;
-  status: string | null;
-  unit_count: number | null;
+  franchise_no: string;
+  status: string;
+  toda: string;
+  driver_id: string | null;
   unit_no: string | null;
-  vehicle_id?: string | null;
-  expires_at?: string | null;
+  unit_count: number | null;
+  created_at: string | null;
+  expires_at: string | null;
+  vehicle?: {
+    id: string;
+    make?: string | null;
+    model?: string | null;
+    motor_no?: string | null;
+    chassis_no?: string | null;
+    plate_no?: string | null;
+    sc_no?: string | null;
+    unit_count?: number | null;
+  }[];
 };

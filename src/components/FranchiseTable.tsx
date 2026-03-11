@@ -9,7 +9,6 @@ export type FranchiseRow = {
   id: string;
   driver_id: string | null;
 
-  sc_no: string;
   franchise_no: string;
   status: string;
 
@@ -40,6 +39,7 @@ export type FranchiseRow = {
     chassis_no: string | null;
     plate_no: string | null;
     unit_count?: number | null;
+    sc_no: string;
   }[];
 };
 
@@ -510,7 +510,20 @@ export default function FranchiseTable({
                     </td>
 
                     <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
-                      {row.sc_no ?? "-"}
+                      {vehicles.length > 0 ? (
+                        <div className="flex">
+                          {vehicles.map((v, i) => (
+                            <div
+                              key={i}
+                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
+                            >
+                              {v.sc_no ?? "-"}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        "-"
+                      )}
                     </td>
 
                     <td className="px-4 py-3 text-center border-b border-gray-300 whitespace-nowrap">
@@ -753,7 +766,7 @@ export default function FranchiseTable({
                                 SC No.
                               </p>
                               <p className="mt-1 font-medium text-gray-900">
-                                {selectedFranchise.sc_no ?? "-"}
+                                {v.sc_no ?? "-"}
                               </p>
                             </div>
                           </div>

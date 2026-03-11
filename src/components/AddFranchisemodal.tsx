@@ -36,10 +36,12 @@ export default function AddFranchiseModal({
   const [form, setForm] = useState({
     franchise_no: "",
     status: "New",
+    toda: "",
     driver_id: "",
     vehicle_ids: [] as string[],
     unit_no: "Unit 1" as string | null,
     unit_count: 1 as number | null,
+    created_at: "",
   });
 
   const [vehicles, setVehicles] = useState<
@@ -54,19 +56,27 @@ export default function AddFranchiseModal({
   const [driverOpen, setDriverOpen] = useState(false);
 
   useEffect(() => {
-    if (data) {
-      setForm({
-        franchise_no: data.franchise_no?.toString() ?? "",
-        status: data.status ?? "New",
-        driver_id: data.driver_id ?? "",
-        vehicle_ids: data.vehicle_id ? [data.vehicle_id] : [],
-        unit_no: data.unit_no ?? "Unit 1",
-        unit_count: data.unit_count ?? 1,
-      });
+    if (!data) return;
 
-      if (data.driver_id) {
-        handleLoadVehicles(data.driver_id);
-      }
+    const selectedVehicleIds = Array.isArray(data.vehicle)
+      ? data.vehicle.map((v: any) => v?.id).filter(Boolean)
+      : [];
+
+    setForm({
+      franchise_no: data.franchise_no?.toString() ?? "",
+      status: data.status ?? "New",
+      driver_id: data.driver_id ?? "",
+      toda: data.toda ?? "",
+      vehicle_ids: selectedVehicleIds,
+      unit_no: data.unit_no ?? `Unit ${selectedVehicleIds.length || 1}`,
+      unit_count: selectedVehicleIds.length || data.unit_count || 1,
+      created_at: data.created_at
+        ? new Date(data.created_at).toISOString().split("T")[0]
+        : "",
+    });
+
+    if (data.driver_id) {
+      handleLoadVehicles(data.driver_id);
     }
   }, [data]);
 
@@ -98,10 +108,17 @@ export default function AddFranchiseModal({
         return;
       }
 
+      if (form.vehicle_ids.length === 0) {
+        toast.error("Please select at least one vehicle");
+        return;
+      }
+
       await saveFranchise({ data, form });
 
       toast.success(
-        data ? "Franchise updated successfully" : "Franchise added successfully",
+        data
+          ? "Franchise updated successfully"
+          : "Franchise added successfully",
       );
 
       await reloadFranchises();
@@ -164,6 +181,25 @@ export default function AddFranchiseModal({
 
             <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
               <label className="mb-2 block text-sm font-semibold text-gray-800">
+                Date Created
+              </label>
+              <Input
+                type="date"
+                value={form.created_at}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    created_at: e.target.value,
+                  }))
+                }
+              />
+              <p className="mt-2 text-xs text-gray-500">
+                Leave blank to use the automatic system date.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
                 Assign Driver
               </label>
 
@@ -174,7 +210,11 @@ export default function AddFranchiseModal({
                   onClick={() => setDriverOpen((prev) => !prev)}
                   className="h-10 w-full justify-between border-blue-300 bg-blue-50 px-3 text-sm font-normal text-gray-900 hover:bg-blue-50"
                 >
-                  <span className={selectedDriverName ? "text-gray-900" : "text-gray-500"}>
+                  <span
+                    className={
+                      selectedDriverName ? "text-gray-900" : "text-gray-500"
+                    }
+                  >
                     {selectedDriverName || "Select driver..."}
                   </span>
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -199,13 +239,23 @@ export default function AddFranchiseModal({
                                 key={driver.id}
                                 value={fullName}
                                 onSelect={() => {
+                                  const isSameDriver =
+                                    form.driver_id === driver.id;
+
                                   setForm((prev) => ({
                                     ...prev,
                                     driver_id: driver.id,
-                                    vehicle_ids: [],
-                                    unit_count: 1,
-                                    unit_no: "Unit 1",
+                                    vehicle_ids: isSameDriver
+                                      ? prev.vehicle_ids
+                                      : [],
+                                    unit_count: isSameDriver
+                                      ? prev.unit_count
+                                      : 1,
+                                    unit_no: isSameDriver
+                                      ? prev.unit_no
+                                      : "Unit 1",
                                   }));
+
                                   setDriverOpen(false);
                                   handleLoadVehicles(driver.id);
                                 }}
@@ -257,13 +307,20 @@ export default function AddFranchiseModal({
                               let selected = [...form.vehicle_ids];
 
                               if (e.target.checked) {
+                                if (selected.includes(vehicle.id)) return;
+
                                 if (selected.length >= 2) {
-                                  toast.error("You can only select up to 2 vehicles");
+                                  toast.error(
+                                    "You can only select up to 2 vehicles",
+                                  );
                                   return;
                                 }
+
                                 selected.push(vehicle.id);
                               } else {
-                                selected = selected.filter((id) => id !== vehicle.id);
+                                selected = selected.filter(
+                                  (id) => id !== vehicle.id,
+                                );
                               }
 
                               setForm((prev) => ({

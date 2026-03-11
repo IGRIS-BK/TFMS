@@ -27,9 +27,8 @@ export type Driver = {
     sc_no?: string;
   }[];
   driver_applications?: {
-    status?: "New" | "Renewal";
-    ownership?: "Single Proprietor" | "Partnership" | "Cooperative";
-    sc_no?: string;
+    status?: "New" | "Renewal" | "Renew";
+    ownership?: "Single Proprietor" | "Single" | "Partnership" | "Cooperative";
     unit_count?: number;
     date_created?: string;
     date_applied?: string;
@@ -48,9 +47,7 @@ const Driver = ({ driver, index, onView }: Props) => {
 
   const address = driver?.driver_addresses ?? {};
   const application = driver?.driver_applications?.[0] ?? {};
-  const vehicle = driver.driver_vehicles ?? [];
-
-  console.log("DRIVER OBJECT:", driver);
+  const vehicles = driver?.driver_vehicles ?? [];
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: () => deleteDriver(driver.id),
@@ -82,7 +79,10 @@ const Driver = ({ driver, index, onView }: Props) => {
           {application?.status?.toLowerCase() === "new" ? "✔" : ""}
         </td>
         <td className="border px-2 py-2 text-center">
-          {application?.status?.toLowerCase() === "renew" ? "✔" : ""}
+          {application?.status?.toLowerCase() === "renew" ||
+          application?.status?.toLowerCase() === "renewal"
+            ? "✔"
+            : ""}
         </td>
 
         {/* Name */}
@@ -112,47 +112,54 @@ const Driver = ({ driver, index, onView }: Props) => {
 
         {/* Motor */}
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle.length
-            ? vehicle.map((v: any, i: number) => (
+          {vehicles.length > 0
+            ? vehicles.map((v: any, i: number) => (
                 <div key={i}>
-                  Unit {i + 1}: {v.make}
+                  Unit {i + 1}: {v.make || "-"}
                 </div>
               ))
             : "-"}
         </td>
 
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle.length
-            ? vehicle.map((v: any, i: number) => <div key={i}>{v.model}</div>)
-            : "-"}
-        </td>
-
-        <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle.length
-            ? vehicle.map((v: any, i: number) => (
-                <div key={i}>{v.motor_no}</div>
+          {vehicles.length > 0
+            ? vehicles.map((v: any, i: number) => (
+                <div key={i}>{v.model || "-"}</div>
               ))
             : "-"}
         </td>
 
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle.length
-            ? vehicle.map((v: any, i: number) => (
-                <div key={i}>{v.chassis_no}</div>
+          {vehicles.length > 0
+            ? vehicles.map((v: any, i: number) => (
+                <div key={i}>{v.motor_no || "-"}</div>
               ))
             : "-"}
         </td>
 
         <td className="border px-2 py-2 whitespace-nowrap">
-          {vehicle.length
-            ? vehicle.map((v: any, i: number) => (
-                <div key={i}>{v.plate_no}</div>
+          {vehicles.length > 0
+            ? vehicles.map((v: any, i: number) => (
+                <div key={i}>{v.chassis_no || "-"}</div>
               ))
             : "-"}
         </td>
 
         <td className="border px-2 py-2 whitespace-nowrap">
-          {application?.sc_no || "-"}
+          {vehicles.length > 0
+            ? vehicles.map((v: any, i: number) => (
+                <div key={i}>{v.plate_no || "-"}</div>
+              ))
+            : "-"}
+        </td>
+
+        {/* SC No. */}
+        <td className="border px-2 py-2 whitespace-nowrap">
+          {vehicles.length > 0
+            ? vehicles.map((v: any, i: number) => (
+                <div key={i}>{v.sc_no || "-"}</div>
+              ))
+            : "-"}
         </td>
 
         {/* Unit */}
@@ -174,7 +181,10 @@ const Driver = ({ driver, index, onView }: Props) => {
 
         {/* Ownership */}
         <td className="border px-2 py-2 text-center">
-          {application?.ownership?.toLowerCase() === "single" ? "✔" : ""}
+          {application?.ownership?.toLowerCase() === "single" ||
+          application?.ownership?.toLowerCase() === "single proprietor"
+            ? "✔"
+            : ""}
         </td>
         <td className="border px-2 py-2 text-center">
           {application?.ownership?.toLowerCase() === "partnership" ? "✔" : ""}
@@ -201,7 +211,6 @@ const Driver = ({ driver, index, onView }: Props) => {
         </td>
       </tr>
 
-      {/* DELETE MODAL */}
       <Modal
         isopen={onOpen}
         setonOpen={() => !isPending && setOnOpen(false)}

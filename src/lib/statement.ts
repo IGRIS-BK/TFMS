@@ -16,7 +16,6 @@ export const drivers = async () => {
         status,
         ownership,
         unit_count,
-        sc_no,
         date_applied
       ),
       driver_vehicles!left (
@@ -24,7 +23,8 @@ export const drivers = async () => {
         model,
         motor_no,
         chassis_no,
-        plate_no
+        plate_no,
+        sc_no
       )
     `)
 
@@ -81,14 +81,14 @@ export async function getFranchises() {
 
   const { data, error } = await supabase
     .from("franchises")
-    .select(
-      `
+    .select(`
       id,
       driver_id,
       franchise_no,
       unit_no,
       status,
       unit_count,
+      toda,
       created_at,
       expires_at,
       driver:drivers!franchises_driver_id_fkey (
@@ -109,24 +109,17 @@ export async function getFranchises() {
           model,
           motor_no,
           chassis_no,
-          plate_no
-        ),
-
-        driver_applications:driver_applications!driver_applications_driver_id_fkey (
-          sc_no,
-          created_at
+          plate_no,
+          sc_no
         )
       )
-    `,
-    )
+    `)
     .order("created_at", { ascending: false });
 
   if (error) {
     console.error("Supabase load error:", error);
     throw error;
   }
-
-  // console.log(JSON.stringify(data, null, 2));
 
   return (data ?? []).map((row: any) => {
     const driver = row.driver ?? null;
@@ -136,20 +129,6 @@ export async function getFranchises() {
 
     const vehiclesRaw = driver?.driver_vehicles;
     const vehicles = Array.isArray(vehiclesRaw) ? vehiclesRaw : [];
-
-    const appsRaw = driver?.driver_applications;
-    const apps = Array.isArray(appsRaw) ? appsRaw : [];
-
-    // ✅ pick the latest sc_no by created_at (driver_applications.created_at is timestamptz)
-    const latestApp = apps
-      .filter((a: any) => a?.sc_no)
-      .sort((a: any, b: any) => {
-        const at = new Date(a.created_at ?? 0).getTime();
-        const bt = new Date(b.created_at ?? 0).getTime();
-        return bt - at;
-      })[0];
-
-    const sc_no = latestApp?.sc_no ?? "";
 
     const statusText =
       row.status === "N"
@@ -161,8 +140,6 @@ export async function getFranchises() {
     return {
       id: String(row.id),
       driver_id: row.driver_id ?? null,
-
-      sc_no, // ✅ now coming from driver_applications
 
       franchise_no: row.franchise_no ?? "-",
       status: statusText,
@@ -191,6 +168,7 @@ export async function getFranchises() {
         motor_no: v.motor_no ?? "-",
         chassis_no: v.chassis_no ?? "-",
         plate_no: v.plate_no ?? "-",
+        sc_no: v.sc_no ?? "-",
         unit_count: row.unit_count ?? 1,
       })),
     };

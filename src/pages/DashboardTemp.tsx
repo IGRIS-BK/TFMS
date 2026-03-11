@@ -155,7 +155,7 @@ export default function Dashboard() {
           <CardContent className="p-5 flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-gray-400 uppercase">
-                Total Drivers
+                Total Operators
               </p>
               <h3 className="text-3xl font-bold text-gray-900">
                 {totalDrivers}
@@ -273,14 +273,14 @@ export default function Dashboard() {
         <Card className="lg:col-span-4 shadow-lg rounded-xl border border-gray-100 bg-white overflow-hidden">
           <CardHeader className="px-6 py-3 border-b bg-gray-50">
             <CardTitle className="text-sm font-bold text-gray-800">
-              Newest Drivers
+              Newest Operators
             </CardTitle>
           </CardHeader>
 
           <div className="max-h-[300px] overflow-y-auto divide-y">
             {recentDrivers.length === 0 ? (
               <p className="text-gray-500 text-sm p-6 text-center">
-                No drivers found.
+                No operators found.
               </p>
             ) : (
               recentDrivers.map((driver) => (

@@ -186,10 +186,10 @@ export default function Drivers() {
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                   <h2 className="text-xl font-bold text-white">
-                    Driver Details
+                    Operator Details
                   </h2>
                   <p className="text-sm text-blue-100">
-                    Complete driver, application, and vehicle record
+                    Complete Operator, application, and vehicle record
                   </p>
                 </div>
 
@@ -228,7 +228,7 @@ export default function Drivers() {
               <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
                 <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
                   <h3 className="text-lg font-semibold text-blue-900">
-                    Driver Information
+                    Operators Information
                   </h3>
                 </div>
 
@@ -327,6 +327,7 @@ export default function Drivers() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2">
+                  {/* Status */}
                   <div className="border-b border-r border-gray-300 px-5 py-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Status
@@ -338,6 +339,7 @@ export default function Drivers() {
                     </div>
                   </div>
 
+                  {/* Ownership */}
                   <div className="border-b border-gray-300 px-5 py-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Ownership
@@ -347,16 +349,8 @@ export default function Drivers() {
                     </p>
                   </div>
 
+                  {/* Units */}
                   <div className="border-b border-r border-gray-300 px-5 py-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      SC No.
-                    </p>
-                    <p className="mt-1 text-base font-medium text-gray-900">
-                      {viewDriver.driver_applications?.[0]?.sc_no || "-"}
-                    </p>
-                  </div>
-
-                  <div className="border-b border-gray-300 px-5 py-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Units
                     </p>
@@ -365,7 +359,8 @@ export default function Drivers() {
                     </p>
                   </div>
 
-                  <div className="border-b border-r border-gray-300 px-5 py-4 md:col-span-2">
+                  {/* Date Applied */}
+                  <div className="border-b border-gray-300 px-5 py-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Date Applied
                     </p>
@@ -447,6 +442,14 @@ export default function Drivers() {
                                 </p>
                                 <p className="mt-1 font-medium text-gray-900">
                                   {vehicle.plate_no || "-"}
+                                </p>
+                              </div>
+                              <div className="border-b border-gray-300 px-4 py-3">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                  SC No.
+                                </p>
+                                <p className="mt-1 font-medium text-gray-900">
+                                  {vehicle.sc_no ?? "-"}
                                 </p>
                               </div>
                             </div>
