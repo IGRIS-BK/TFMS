@@ -8,6 +8,7 @@ export type FranchiseRow = {
   [x: string]: any;
   id: string;
   driver_id: string | null;
+  toda: string;
 
   franchise_no: string;
   status: string;
@@ -29,7 +30,6 @@ export type FranchiseRow = {
 
   unit: string;
 
-  // ✅ Change to array for multiple vehicles
   vehicle: {
     [x: string]: ReactNode;
     id: string;
@@ -56,7 +56,6 @@ function formatDateOnly(value: unknown) {
   const d = value instanceof Date ? value : new Date(String(value));
   if (Number.isNaN(d.getTime())) return "-";
 
-  // YYYY-MM-DD
   return d.toISOString().slice(0, 10);
 }
 
@@ -64,28 +63,24 @@ function getExpirationDate(createdAt: string | null): string {
   if (!createdAt) return "-";
 
   const date = new Date(String(createdAt));
-  if (Number.isNaN(date.getTime())) return "-"; // ✅ prevent crash
+  if (Number.isNaN(date.getTime())) return "-";
 
   date.setFullYear(date.getFullYear() + 3);
   return date.toISOString().split("T")[0];
 }
 
-/** ✅ NEW: resolve expiry safely (never returns "-" for date math usage) */
 function resolveExpiry(row: FranchiseRow): string | null {
-  // Prefer expires_at if valid
   if (row.expires_at) {
     const d = new Date(String(row.expires_at));
     if (!Number.isNaN(d.getTime())) return String(row.expires_at);
   }
 
-  // Fallback to created_at + 3 years if valid
   const fallback = getExpirationDate(row.created_at);
   if (fallback !== "-") return fallback;
 
   return null;
 }
 
-/** ✅ NEW: safe expired check */
 function isExpiredByDate(expiry: string | null): boolean {
   if (!expiry) return false;
   const d = new Date(expiry);
@@ -105,7 +100,7 @@ function mapRowToFranchise(row: FranchiseRow): Franchise {
       `${row.first_name} ${row.middle_initial || ""} ${row.last_name}`.trim(),
     driver: {
       fullAddress: `${row.zone}, ${row.barangay}, ${row.city}, ${row.province}`,
-      driver_vehicles: safeVehicles, // ✅ always array
+      driver_vehicles: safeVehicles,
     },
     plateNo: safeVehicles.length > 0 ? (safeVehicles[0].plate_no ?? "") : "",
     status: row.status as "New" | "Renew",
@@ -169,11 +164,9 @@ export default function FranchiseTable({
 
   return (
     <>
-      {/* ✅ Modern container (same design style) */}
       <div className="relative overflow-hidden rounded-2xl border-2 border-gray-300 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="min-w-max w-full text-sm table-auto border-separate border-spacing-0">
-            {/* ✅ Sticky modern header */}
             <thead className="sticky top-0 z-10 bg-gray-100/95 backdrop-blur text-gray-800">
               <tr>
                 <th
@@ -181,6 +174,13 @@ export default function FranchiseTable({
                   className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap"
                 >
                   Franchise No.
+                </th>
+
+                <th
+                  rowSpan={2}
+                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap"
+                >
+                  TODA
                 </th>
 
                 <th
@@ -241,7 +241,6 @@ export default function FranchiseTable({
               </tr>
 
               <tr>
-                {/* Name */}
                 <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Last
                 </th>
@@ -252,7 +251,6 @@ export default function FranchiseTable({
                   Middle
                 </th>
 
-                {/* Address */}
                 <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Zone
                 </th>
@@ -266,7 +264,6 @@ export default function FranchiseTable({
                   Province
                 </th>
 
-                {/* Motor */}
                 <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
                   Make
                 </th>
@@ -288,11 +285,10 @@ export default function FranchiseTable({
               </tr>
             </thead>
 
-            {/* ✅ Zebra rows like modern tables */}
             <tbody className="[&>tr:nth-child(even)]:bg-gray-50/50">
               {paginatedData.length === 0 && (
                 <tr className="text-center text-gray-400">
-                  <td colSpan={18} className="py-10 border-b border-gray-300">
+                  <td colSpan={19} className="py-10 border-b border-gray-300">
                     No franchise records found.
                   </td>
                 </tr>
@@ -308,6 +304,10 @@ export default function FranchiseTable({
                   >
                     <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
                       {row.franchise_no}
+                    </td>
+
+                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                      {row.toda ?? "-"}
                     </td>
 
                     <td className="px-4 py-3 text-xs text-center border-b border-r border-gray-300 whitespace-nowrap">
@@ -413,16 +413,13 @@ export default function FranchiseTable({
                       {row.unit_no ?? "-"}
                     </td>
 
-                    {/* ✅ Vehicles with stronger divider */}
                     <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
                       {vehicles.length > 0 ? (
                         <div className="flex">
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
-                              className={`px-2 ${
-                                i > 0 ? "border-l border-gray-400" : ""
-                              }`}
+                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
                             >
                               {v.make ?? "-"}
                             </div>
@@ -439,9 +436,7 @@ export default function FranchiseTable({
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
-                              className={`px-2 ${
-                                i > 0 ? "border-l border-gray-400" : ""
-                              }`}
+                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
                             >
                               {v.model ?? "-"}
                             </div>
@@ -458,9 +453,7 @@ export default function FranchiseTable({
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
-                              className={`px-2 ${
-                                i > 0 ? "border-l border-gray-400" : ""
-                              }`}
+                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
                             >
                               {v.motor_no ?? "-"}
                             </div>
@@ -477,9 +470,7 @@ export default function FranchiseTable({
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
-                              className={`px-2 ${
-                                i > 0 ? "border-l border-gray-400" : ""
-                              }`}
+                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
                             >
                               {v.chassis_no ?? "-"}
                             </div>
@@ -496,9 +487,7 @@ export default function FranchiseTable({
                           {vehicles.map((v, i) => (
                             <div
                               key={i}
-                              className={`px-2 ${
-                                i > 0 ? "border-l border-gray-400" : ""
-                              }`}
+                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
                             >
                               {v.plate_no ?? "-"}
                             </div>
@@ -570,7 +559,6 @@ export default function FranchiseTable({
       <Modal isopen={isModalOpen} setonOpen={setIsModalOpen}>
         {selectedFranchise && (
           <div className="max-h-[85vh] overflow-y-auto rounded-2xl bg-gray-50">
-            {/* Header */}
             <div className="sticky top-0 z-10 rounded-t-2xl bg-gradient-to-r from-blue-800 to-blue-600 px-6 py-4 shadow-sm">
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
@@ -607,9 +595,7 @@ export default function FranchiseTable({
               </div>
             </div>
 
-            {/* Body */}
             <div id="print-area" className="space-y-6 px-6 py-6 text-sm">
-              {/* Franchise Information Card */}
               <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
                 <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
                   <h3 className="text-lg font-semibold text-blue-800">
@@ -629,6 +615,15 @@ export default function FranchiseTable({
 
                   <div className="border-b border-gray-300 px-5 py-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      TODA
+                    </p>
+                    <p className="mt-1 text-base font-medium text-gray-900">
+                      {selectedFranchise.toda ?? "-"}
+                    </p>
+                  </div>
+
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Status
                     </p>
                     <div className="mt-1">
@@ -646,7 +641,7 @@ export default function FranchiseTable({
                     </div>
                   </div>
 
-                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                  <div className="border-b border-gray-300 px-5 py-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Date Created
                     </p>
@@ -655,7 +650,7 @@ export default function FranchiseTable({
                     </p>
                   </div>
 
-                  <div className="border-b border-gray-300 px-5 py-4">
+                  <div className="border-b border-r border-gray-300 px-5 py-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Expiration
                     </p>
@@ -664,7 +659,7 @@ export default function FranchiseTable({
                     </p>
                   </div>
 
-                  <div className="border-b border-r border-gray-300 px-5 py-4">
+                  <div className="border-b border-gray-300 px-5 py-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Name
                     </p>
@@ -675,7 +670,7 @@ export default function FranchiseTable({
                     </p>
                   </div>
 
-                  <div className="border-b border-gray-300 px-5 py-4">
+                  <div className="border-b border-r border-gray-300 px-5 py-4 md:col-span-2">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Address
                     </p>
@@ -687,7 +682,6 @@ export default function FranchiseTable({
                 </div>
               </div>
 
-              {/* Vehicle Information Card */}
               <div className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
                 <div className="border-b border-gray-300 bg-gray-100 px-5 py-3">
                   <h3 className="text-lg font-semibold text-blue-800">
