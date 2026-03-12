@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Modal from "@/components/ui/Modal";
 import TablePagination from "@/components/ui/TablePagination";
 import { generateFranchiseExcel } from "../components/item/generateFranchiseExcel";
@@ -8,9 +8,9 @@ export type FranchiseRow = {
   [x: string]: any;
   id: string;
   driver_id: string | null;
-  toda: string;
 
   franchise_no: string;
+  toda: string;
   status: string;
 
   created_at: string | null;
@@ -39,7 +39,7 @@ export type FranchiseRow = {
     chassis_no: string | null;
     plate_no: string | null;
     unit_count?: number | null;
-    sc_no: string;
+    sc_no: string | null;
   }[];
 };
 
@@ -47,7 +47,7 @@ type Props = {
   franchises: FranchiseRow[];
   onEdit: (row: FranchiseRow) => void;
   onDelete: (id: string) => void | Promise<void>;
-  onStatusChange: (id: string, status: "New" | "Renew") => void;
+  onStatusChange?: (id: string, status: "New" | "Renew") => void;
 };
 
 function formatDateOnly(value: unknown) {
@@ -62,29 +62,29 @@ function formatDateOnly(value: unknown) {
 function getExpirationDate(createdAt: string | null): string {
   if (!createdAt) return "-";
 
-  const date = new Date(String(createdAt));
+  const date = new Date(createdAt);
   if (Number.isNaN(date.getTime())) return "-";
 
   date.setFullYear(date.getFullYear() + 3);
-  return date.toISOString().split("T")[0];
+  return date.toISOString().slice(0, 10);
 }
 
 function resolveExpiry(row: FranchiseRow): string | null {
   if (row.expires_at) {
-    const d = new Date(String(row.expires_at));
-    if (!Number.isNaN(d.getTime())) return String(row.expires_at);
+    const d = new Date(row.expires_at);
+    if (!Number.isNaN(d.getTime())) return row.expires_at;
   }
 
   const fallback = getExpirationDate(row.created_at);
-  if (fallback !== "-") return fallback;
-
-  return null;
+  return fallback !== "-" ? fallback : null;
 }
 
 function isExpiredByDate(expiry: string | null): boolean {
   if (!expiry) return false;
+
   const d = new Date(expiry);
   if (Number.isNaN(d.getTime())) return false;
+
   return d.getTime() < Date.now();
 }
 
@@ -92,22 +92,40 @@ function mapRowToFranchise(row: FranchiseRow): Franchise {
   const safeVehicles = Array.isArray(row.vehicle) ? row.vehicle : [];
 
   return {
-    id: parseInt(row.id),
-    franchiseNo: row.franchise_no,
-    sc_no: row.sc_no ?? "",
-    unit_count: row.unit_count ?? 0,
-    driverName:
-      `${row.first_name} ${row.middle_initial || ""} ${row.last_name}`.trim(),
+    id: Number(row.id),
+    franchiseNo: row.franchise_no ?? "",
+    driverName: `${row.first_name ?? ""} ${row.middle_initial ?? ""} ${row.last_name ?? ""}`.trim(),
     driver: {
-      fullAddress: `${row.zone}, ${row.barangay}, ${row.city}, ${row.province}`,
+      fullAddress: `${row.zone ?? ""}, ${row.barangay ?? ""}, ${row.city ?? ""}, ${row.province ?? ""}`,
       driver_vehicles: safeVehicles,
     },
-    plateNo: safeVehicles.length > 0 ? (safeVehicles[0].plate_no ?? "") : "",
-    status: row.status as "New" | "Renew",
+    plateNo: safeVehicles[0]?.plate_no ?? "",
+    status: (row.status as "New" | "Renew") ?? "New",
     created_at: row.created_at ?? "",
     expires_at: row.expires_at ?? "",
     expiryDate: row.expires_at ?? "",
+    unit_count: row.unit_count ?? 0,
   };
+}
+
+function renderVehicleCells(
+  vehicles: FranchiseRow["vehicle"],
+  field: "make" | "model" | "motor_no" | "chassis_no" | "plate_no" | "sc_no",
+) {
+  if (!vehicles.length) return "-";
+
+  return (
+    <div className="flex">
+      {vehicles.map((v, i) => (
+        <div
+          key={`${field}-${v.id}-${i}`}
+          className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
+        >
+          {v[field] ?? "-"}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function FranchiseTable({
@@ -115,13 +133,11 @@ export default function FranchiseTable({
   onEdit,
   onDelete,
 }: Props) {
-  const [selectedFranchise, setSelectedFranchise] =
-    useState<FranchiseRow | null>(null);
+  const [selectedFranchise, setSelectedFranchise] = useState<FranchiseRow | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [franchiseToDelete, setFranchiseToDelete] =
-    useState<FranchiseRow | null>(null);
+  const [franchiseToDelete, setFranchiseToDelete] = useState<FranchiseRow | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [page, setPage] = useState(1);
@@ -130,8 +146,10 @@ export default function FranchiseTable({
   const total = franchises.length;
   const totalPages = Math.ceil(total / pageSize);
 
-  const startIndex = (page - 1) * pageSize;
-  const paginatedData = franchises.slice(startIndex, startIndex + pageSize);
+  const paginatedData = useMemo(() => {
+    const startIndex = (page - 1) * pageSize;
+    return franchises.slice(startIndex, startIndex + pageSize);
+  }, [franchises, page, pageSize]);
 
   const handleView = (franchise: FranchiseRow) => {
     setSelectedFranchise(franchise);
@@ -140,6 +158,7 @@ export default function FranchiseTable({
 
   const confirmDelete = async () => {
     if (!franchiseToDelete) return;
+
     setIsDeleting(true);
 
     try {
@@ -148,7 +167,7 @@ export default function FranchiseTable({
       setFranchiseToDelete(null);
 
       if (paginatedData.length === 1 && page > 1) {
-        setPage(page - 1);
+        setPage((prev) => prev - 1);
       }
     } catch (error) {
       console.error("Delete failed:", error);
@@ -166,121 +185,112 @@ export default function FranchiseTable({
     <>
       <div className="relative overflow-hidden rounded-2xl border-2 border-gray-300 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="min-w-max w-full text-sm table-auto border-separate border-spacing-0">
-            <thead className="sticky top-0 z-10 bg-gray-100/95 backdrop-blur text-gray-800">
+          <table className="min-w-max w-full table-auto border-separate border-spacing-0 text-sm">
+            <thead className="sticky top-0 z-10 bg-gray-100/95 text-gray-800 backdrop-blur">
               <tr>
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-xs font-semibold uppercase tracking-wide"
                 >
                   Franchise No.
                 </th>
-
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-xs font-semibold uppercase tracking-wide"
                 >
                   TODA
                 </th>
-
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide"
                 >
                   Date Created
                 </th>
-
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide"
                 >
                   Expiration
                 </th>
-
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-xs font-semibold uppercase tracking-wide"
                 >
                   Stat (N/R/E)
                 </th>
-
                 <th
                   colSpan={3}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide"
                 >
                   Name
                 </th>
-
                 <th
                   colSpan={4}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide"
                 >
                   Address
                 </th>
-
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide"
                 >
                   Unit
                 </th>
-
                 <th
                   colSpan={6}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-r border-gray-300 text-center whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide"
                 >
                   Motor
                 </th>
-
                 <th
                   rowSpan={2}
-                  className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-800 border-b-2 border-gray-300 text-center whitespace-nowrap"
+                  className="whitespace-nowrap border-b-2 border-gray-300 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide"
                 >
                   Actions
                 </th>
               </tr>
 
               <tr>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Last
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   First
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Middle
                 </th>
 
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Zone
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Brgy
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   City
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Province
                 </th>
 
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Make
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Model
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Motor no.
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Chassis No.
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
                   Plate No.
                 </th>
-                <th className="px-4 py-2 text-[11px] font-semibold tracking-wide text-gray-800 border-b-2 border-r border-gray-300 whitespace-nowrap">
-                  Sc No.
+                <th className="whitespace-nowrap border-b-2 border-r border-gray-300 px-4 py-2 text-[11px] font-semibold tracking-wide">
+                  SC No.
                 </th>
               </tr>
             </thead>
@@ -288,7 +298,7 @@ export default function FranchiseTable({
             <tbody className="[&>tr:nth-child(even)]:bg-gray-50/50">
               {paginatedData.length === 0 && (
                 <tr className="text-center text-gray-400">
-                  <td colSpan={19} className="py-10 border-b border-gray-300">
+                  <td colSpan={19} className="border-b border-gray-300 py-10">
                     No franchise records found.
                   </td>
                 </tr>
@@ -296,229 +306,126 @@ export default function FranchiseTable({
 
               {paginatedData.map((row) => {
                 const vehicles = Array.isArray(row.vehicle) ? row.vehicle : [];
+                const expiry = resolveExpiry(row);
+                const isExpired = isExpiredByDate(expiry);
 
                 return (
-                  <tr
-                    key={row.id}
-                    className="hover:bg-gray-50/80 transition-colors"
-                  >
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                  <tr key={row.id} className="transition-colors hover:bg-gray-50/80">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.franchise_no}
                     </td>
 
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.toda ?? "-"}
                     </td>
 
-                    <td className="px-4 py-3 text-xs text-center border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-center text-xs">
                       {formatDateOnly(row.created_at)}
                     </td>
 
-                    <td className="px-4 py-3 text-xs text-center border-b border-r border-gray-300 whitespace-nowrap">
-                      {formatDateOnly(resolveExpiry(row))}
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-center text-xs">
+                      {formatDateOnly(expiry)}
                     </td>
 
-                    <td className="px-4 py-3 text-center border-b border-r border-gray-300 whitespace-nowrap">
-                      {(() => {
-                        const expiry = resolveExpiry(row);
-                        const isExpired = isExpiredByDate(expiry);
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-center">
+                      <div className="inline-flex items-center gap-3">
+                        <div className="inline-flex items-center gap-1">
+                          <span
+                            className={`inline-flex h-5 w-5 items-center justify-center rounded-md border ${
+                              row.status === "New" && !isExpired
+                                ? "border-emerald-600 bg-emerald-600"
+                                : "border-gray-400 bg-white"
+                            }`}
+                          >
+                            {row.status === "New" && !isExpired && (
+                              <span className="text-xs font-bold text-white">✓</span>
+                            )}
+                          </span>
+                          <span className="text-xs font-medium text-gray-700">N</span>
+                        </div>
 
-                        return (
-                          <div className="inline-flex items-center gap-3">
-                            <div className="inline-flex items-center gap-1">
-                              <span
-                                className={`inline-flex items-center justify-center w-5 h-5 border rounded-md ${
-                                  row.status === "New" && !isExpired
-                                    ? "bg-emerald-600 border-emerald-600"
-                                    : "border-gray-400 bg-white"
-                                }`}
-                              >
-                                {row.status === "New" && !isExpired && (
-                                  <span className="text-white text-xs font-bold">
-                                    ✓
-                                  </span>
-                                )}
-                              </span>
-                              <span className="text-xs font-medium text-gray-700">
-                                N
-                              </span>
-                            </div>
+                        <div className="inline-flex items-center gap-1">
+                          <span
+                            className={`inline-flex h-5 w-5 items-center justify-center rounded-md border ${
+                              row.status === "Renew" && !isExpired
+                                ? "border-emerald-600 bg-emerald-600"
+                                : "border-gray-400 bg-white"
+                            }`}
+                          >
+                            {row.status === "Renew" && !isExpired && (
+                              <span className="text-xs font-bold text-white">✓</span>
+                            )}
+                          </span>
+                          <span className="text-xs font-medium text-gray-700">R</span>
+                        </div>
 
-                            <div className="inline-flex items-center gap-1">
-                              <span
-                                className={`inline-flex items-center justify-center w-5 h-5 border rounded-md ${
-                                  row.status === "Renew" && !isExpired
-                                    ? "bg-emerald-600 border-emerald-600"
-                                    : "border-gray-400 bg-white"
-                                }`}
-                              >
-                                {row.status === "Renew" && !isExpired && (
-                                  <span className="text-white text-xs font-bold">
-                                    ✓
-                                  </span>
-                                )}
-                              </span>
-                              <span className="text-xs font-medium text-gray-700">
-                                R
-                              </span>
-                            </div>
-
-                            <div className="inline-flex items-center gap-1">
-                              <span
-                                className={`inline-flex items-center justify-center w-5 h-5 border rounded-md ${
-                                  isExpired
-                                    ? "bg-red-600 border-red-600"
-                                    : "border-gray-400 bg-white"
-                                }`}
-                              >
-                                {isExpired && (
-                                  <span className="text-white text-xs font-bold">
-                                    ✓
-                                  </span>
-                                )}
-                              </span>
-                              <span className="text-xs font-medium text-gray-700">
-                                E
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })()}
+                        <div className="inline-flex items-center gap-1">
+                          <span
+                            className={`inline-flex h-5 w-5 items-center justify-center rounded-md border ${
+                              isExpired
+                                ? "border-red-600 bg-red-600"
+                                : "border-gray-400 bg-white"
+                            }`}
+                          >
+                            {isExpired && (
+                              <span className="text-xs font-bold text-white">✓</span>
+                            )}
+                          </span>
+                          <span className="text-xs font-medium text-gray-700">E</span>
+                        </div>
+                      </div>
                     </td>
 
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.last_name}
                     </td>
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.first_name}
                     </td>
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.middle_initial}
                     </td>
 
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.zone}
                     </td>
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.barangay}
                     </td>
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.city}
                     </td>
-                    <td className="px-4 py-3 border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.province}
                     </td>
 
-                    <td className="px-4 py-3 text-center text-xs border-b border-r border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-center text-xs">
                       {row.unit_no ?? "-"}
                     </td>
 
-                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
-                      {vehicles.length > 0 ? (
-                        <div className="flex">
-                          {vehicles.map((v, i) => (
-                            <div
-                              key={i}
-                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
-                            >
-                              {v.make ?? "-"}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        "-"
-                      )}
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-xs">
+                      {renderVehicleCells(vehicles, "make")}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-xs">
+                      {renderVehicleCells(vehicles, "model")}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-xs">
+                      {renderVehicleCells(vehicles, "motor_no")}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-xs">
+                      {renderVehicleCells(vehicles, "chassis_no")}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-xs">
+                      {renderVehicleCells(vehicles, "plate_no")}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-xs">
+                      {renderVehicleCells(vehicles, "sc_no")}
                     </td>
 
-                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
-                      {vehicles.length > 0 ? (
-                        <div className="flex">
-                          {vehicles.map((v, i) => (
-                            <div
-                              key={i}
-                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
-                            >
-                              {v.model ?? "-"}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
-                      {vehicles.length > 0 ? (
-                        <div className="flex">
-                          {vehicles.map((v, i) => (
-                            <div
-                              key={i}
-                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
-                            >
-                              {v.motor_no ?? "-"}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
-                      {vehicles.length > 0 ? (
-                        <div className="flex">
-                          {vehicles.map((v, i) => (
-                            <div
-                              key={i}
-                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
-                            >
-                              {v.chassis_no ?? "-"}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
-                      {vehicles.length > 0 ? (
-                        <div className="flex">
-                          {vehicles.map((v, i) => (
-                            <div
-                              key={i}
-                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
-                            >
-                              {v.plate_no ?? "-"}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 text-xs border-b border-r border-gray-300 whitespace-nowrap">
-                      {vehicles.length > 0 ? (
-                        <div className="flex">
-                          {vehicles.map((v, i) => (
-                            <div
-                              key={i}
-                              className={`px-2 ${i > 0 ? "border-l border-gray-400" : ""}`}
-                            >
-                              {v.sc_no ?? "-"}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3 text-center border-b border-gray-300 whitespace-nowrap">
+                    <td className="whitespace-nowrap border-b border-gray-300 px-4 py-3 text-center">
                       <button
                         onClick={() => handleView(row)}
-                        className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 transition"
+                        className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
                       >
                         View
                       </button>
@@ -528,7 +435,7 @@ export default function FranchiseTable({
                           setFranchiseToDelete(row);
                           setDeleteModalOpen(true);
                         }}
-                        className="ml-2 inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 transition"
+                        className="ml-2 inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-700"
                       >
                         Delete
                       </button>
@@ -562,9 +469,7 @@ export default function FranchiseTable({
             <div className="sticky top-0 z-10 rounded-t-2xl bg-gradient-to-r from-blue-800 to-blue-600 px-6 py-4 shadow-sm">
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h2 className="text-xl font-bold text-white">
-                    Franchise Details
-                  </h2>
+                  <h2 className="text-xl font-bold text-white">Franchise Details</h2>
                   <p className="text-sm text-blue-100">
                     Complete franchise and vehicle record
                   </p>
@@ -573,11 +478,9 @@ export default function FranchiseTable({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() =>
-                      generateFranchiseExcel(
-                        mapRowToFranchise(selectedFranchise),
-                      )
+                      generateFranchiseExcel(mapRowToFranchise(selectedFranchise))
                     }
-                    className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white shadow hover:bg-blue-700 transition"
+                    className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white shadow transition hover:bg-blue-700"
                   >
                     Print Franchise
                   </button>
@@ -587,7 +490,7 @@ export default function FranchiseTable({
                       onEdit(selectedFranchise);
                       setIsModalOpen(false);
                     }}
-                    className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-blue-700 shadow hover:bg-blue-50 transition"
+                    className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-blue-700 shadow transition hover:bg-blue-50"
                   >
                     Edit
                   </button>
@@ -664,8 +567,7 @@ export default function FranchiseTable({
                       Name
                     </p>
                     <p className="mt-1 text-base font-medium text-gray-900">
-                      {selectedFranchise.last_name},{" "}
-                      {selectedFranchise.first_name}{" "}
+                      {selectedFranchise.last_name}, {selectedFranchise.first_name}{" "}
                       {selectedFranchise.middle_initial}
                     </p>
                   </div>
@@ -787,7 +689,7 @@ export default function FranchiseTable({
         <div className="flex justify-end gap-3 pt-6">
           <button
             onClick={() => setDeleteModalOpen(false)}
-            className="px-4 py-2 text-sm border rounded hover:bg-gray-100"
+            className="rounded border px-4 py-2 text-sm hover:bg-gray-100"
             disabled={isDeleting}
           >
             Cancel
@@ -795,7 +697,7 @@ export default function FranchiseTable({
 
           <button
             onClick={confirmDelete}
-            className="px-4 py-2 text-sm bg-red-600 text-white rounded hover:bg-red-700"
+            className="rounded bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
             disabled={isDeleting}
           >
             {isDeleting ? "Deleting..." : "Delete"}

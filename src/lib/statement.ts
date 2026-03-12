@@ -142,6 +142,7 @@ export async function getFranchises() {
       driver_id: row.driver_id ?? null,
 
       franchise_no: row.franchise_no ?? "-",
+      toda: row.toda ?? "-",
       status: statusText,
 
       created_at: row.created_at ?? null,

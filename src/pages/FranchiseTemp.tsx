@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import FranchiseTable, {
   type FranchiseRow as TableFranchiseRow,
 } from "../components/FranchiseTable";
 import FranchiseFormModal from "../components/AddFranchisemodal";
 import type { Tables } from "@/lib/database.types";
+import type { FranchiseWithExpiry } from "../types/franchise";
 import { Button } from "@/components/ui/button";
 import { getFranchises } from "../lib/statement";
 import {
@@ -19,21 +21,39 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 /* ================= TYPES ================= */
-type FranchiseDB = Tables<"franchises">;
 type DriverDB = Tables<"drivers">;
+type StatusFilter = "All" | "New" | "Renew" | "Expired";
+
+/* ================= HELPERS ================= */
+function isExpired(expiresAt: string | null) {
+  if (!expiresAt) return false;
+
+  const date = new Date(expiresAt);
+  if (Number.isNaN(date.getTime())) return false;
+
+  return date.getTime() < Date.now();
+}
+
+function getVehicleSearchText(row: TableFranchiseRow) {
+  const vehicles = Array.isArray(row.vehicle) ? row.vehicle : [];
+
+  return vehicles
+    .map(
+      (v) =>
+        `${v.make ?? ""} ${v.model ?? ""} ${v.plate_no ?? ""} ${v.sc_no ?? ""}`,
+    )
+    .join(" ")
+    .toLowerCase();
+}
 
 /* ================= COMPONENT ================= */
 export default function Franchise() {
-  const [franchises, setFranchises] = useState<any[]>([]);
+  const [franchises, setFranchises] = useState<TableFranchiseRow[]>([]);
   const [drivers, setDrivers] = useState<DriverDB[]>([]);
-  const [selected, setSelected] = useState<FranchiseDB | null>(null);
+  const [selected, setSelected] = useState<FranchiseWithExpiry | null>(null);
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-
-  // New state for status filter
-  const [statusFilter, setStatusFilter] = useState<
-    "All" | "New" | "Renew" | "Expired"
-  >("All");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
 
   /* ================= STATUS UPDATE ================= */
   const updateStatus = async (id: string, status: "New" | "Renew") => {
@@ -45,7 +65,7 @@ export default function Franchise() {
       .eq("id", id);
 
     if (error) {
-      console.error(error);
+      console.error("Status update error:", error);
       return;
     }
 
@@ -54,13 +74,13 @@ export default function Franchise() {
 
   /* ================= LOAD FRANCHISES ================= */
   async function loadFranchises() {
-  try {
-    const data = await getFranchises(); // ✅ from statement.ts
-    setFranchises(data as unknown as TableFranchiseRow[]);
-  } catch (error) {
-    console.error("Load error:", error);
+    try {
+      const data = await getFranchises();
+      setFranchises((data ?? []) as TableFranchiseRow[]);
+    } catch (error) {
+      console.error("Load franchise error:", error);
+    }
   }
-}
 
   /* ================= LOAD DRIVERS ================= */
   useEffect(() => {
@@ -84,37 +104,41 @@ export default function Franchise() {
 
   /* ================= SEARCH + STATUS FILTER ================= */
   const filteredFranchises = useMemo(() => {
-    if (!franchises?.length) return [];
+    if (!franchises.length) return [];
 
-    const lowerSearch = searchTerm.toLowerCase();
+    const lowerSearch = searchTerm.trim().toLowerCase();
 
     return franchises.filter((franchise) => {
-      const franchiseNo = (franchise.franchise_no || "").toLowerCase();
-      const scNo = (franchise.sc_no || "").toLowerCase();
-      const status = (franchise.status || "").toLowerCase();
-      const driverName = `${franchise.first_name || ""} ${
-        franchise.last_name || ""
-      }`.toLowerCase();
+      const franchiseNo = (franchise.franchise_no ?? "").toLowerCase();
+      const toda = (franchise.toda ?? "").toLowerCase();
+      const status = (franchise.status ?? "").toLowerCase();
+      const driverName =
+        `${franchise.first_name ?? ""} ${franchise.middle_initial ?? ""} ${franchise.last_name ?? ""}`.toLowerCase();
+
+      const address =
+        `${franchise.zone ?? ""} ${franchise.barangay ?? ""} ${franchise.city ?? ""} ${franchise.province ?? ""}`.toLowerCase();
+
+      const vehicleText = getVehicleSearchText(franchise);
 
       const searchMatch =
+        lowerSearch === "" ||
         franchiseNo.includes(lowerSearch) ||
-        scNo.includes(lowerSearch) ||
+        toda.includes(lowerSearch) ||
         status.includes(lowerSearch) ||
-        driverName.includes(lowerSearch);
+        driverName.includes(lowerSearch) ||
+        address.includes(lowerSearch) ||
+        vehicleText.includes(lowerSearch);
 
-      // Filter by status
+      const expired = isExpired(franchise.expires_at);
+
       let statusMatch = true;
 
-      const isExpired =
-        !!franchise.expires_at &&
-        new Date(franchise.expires_at).getTime() < Date.now();
-
       if (statusFilter === "Expired") {
-        statusMatch = isExpired;
+        statusMatch = expired;
       } else if (statusFilter === "New") {
-        statusMatch = franchise.status === "New" && !isExpired;
+        statusMatch = franchise.status === "New" && !expired;
       } else if (statusFilter === "Renew") {
-        statusMatch = franchise.status === "Renew" && !isExpired;
+        statusMatch = franchise.status === "Renew" && !expired;
       }
 
       return searchMatch && statusMatch;
@@ -125,14 +149,16 @@ export default function Franchise() {
   function handleEdit(row: TableFranchiseRow) {
     setSelected({
       id: row.id,
-      franchise_no: row.franchise_no,
-      status: row.status,
-      driver_id: row.driver_id,
-      unit_no: row.unit_no,
-      unit_count: row.unit_count,
-      vehicle_id: row.vehicle ?? null,
+      franchise_no: row.franchise_no ?? "",
+      status: row.status ?? "",
+      toda: row.toda ?? "",
+      driver_id: row.driver_id ?? null,
+      unit_no: row.unit_no ?? null,
+      unit_count: row.unit_count ?? null,
       created_at: row.created_at ?? null,
-    } as unknown as FranchiseDB);
+      expires_at: row.expires_at ?? null,
+      vehicle: Array.isArray(row.vehicle) ? row.vehicle : [],
+    });
 
     setOpen(true);
   }
@@ -150,11 +176,16 @@ export default function Franchise() {
     await loadFranchises();
   }
 
+  /* ================= ADD NEW ================= */
+  function handleAdd() {
+    setSelected(null);
+    setOpen(true);
+  }
 
   /* ================= UI ================= */
   return (
-    <div className="p-6 space-y-4">
-      <div className="flex justify-between items-center border-b pb-5">
+    <div className="space-y-4 p-6">
+      <div className="flex items-center justify-between border-b pb-5">
         <div>
           <h1 className="text-3xl font-bold">Franchise Directory</h1>
           <p className="text-gray-500">
@@ -163,18 +194,14 @@ export default function Franchise() {
         </div>
 
         <button
-          onClick={() => {
-            setSelected(null);
-            setOpen(true);
-          }}
-          className="bg-black text-white font-medium text-sm px-3 py-1.5 rounded-md hover:opacity-90 transition"
+          onClick={handleAdd}
+          className="rounded-md bg-black px-3 py-1.5 text-sm font-medium text-white transition hover:opacity-90"
         >
           Add Franchise
         </button>
       </div>
 
-      {/* 🔎 SEARCH BAR + STATUS FILTER */}
-      <div className="flex justify-between items-center gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div className="relative w-full max-w-md">
           <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
             🔍
@@ -185,14 +212,10 @@ export default function Franchise() {
             placeholder="Search franchise..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-full border border-gray-300 
-                 bg-white shadow-sm 
-                 focus:outline-none focus:ring-2 focus:ring-black focus:border-black
-                 transition-all duration-200"
+            className="w-full rounded-full border border-gray-300 bg-white py-2.5 pl-10 pr-4 shadow-sm transition-all duration-200 focus:border-black focus:outline-none focus:ring-2 focus:ring-black"
           />
         </div>
 
-        {/* Status Filter Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="text-black">
@@ -205,9 +228,7 @@ export default function Franchise() {
               <DropdownMenuLabel>Status Filter</DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={statusFilter}
-                onValueChange={(value: string) =>
-                  setStatusFilter(value as "All" | "New" | "Renew" | "Expired")
-                }
+                onValueChange={(value) => setStatusFilter(value as StatusFilter)}
               >
                 <DropdownMenuRadioItem value="All">All</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="New">New</DropdownMenuRadioItem>
