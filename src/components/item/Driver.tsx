@@ -27,6 +27,7 @@ export type Driver = {
     sc_no?: string;
   }[];
   driver_applications?: {
+    [x: string]: string;
     status?: "New" | "Renewal" | "Renew";
     ownership?: "Single Proprietor" | "Single" | "Partnership" | "Cooperative";
     unit_count?: number;

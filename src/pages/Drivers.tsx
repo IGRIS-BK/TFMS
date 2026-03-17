@@ -81,7 +81,7 @@ export default function Drivers() {
             setEditingDriver(null);
             setOpen(true);
           }}
-          className="shadow-[0_10px_25px_-5px_rgba(156,213,255,0.8),0_6px_10px_-4px_rgba(156,213,255,0.5)] rounded-lg p-6"
+          className="bg-red-600 hover:bg-red-700 text-white shadow-lg rounded-lg px-6 py-3"
         >
           <Plus className="mr-2 h-4 w-4" />
           Add New Operator

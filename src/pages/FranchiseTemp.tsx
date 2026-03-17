@@ -195,7 +195,7 @@ export default function Franchise() {
 
         <button
           onClick={handleAdd}
-          className="rounded-md bg-black px-3 py-1.5 text-sm font-medium text-white transition hover:opacity-90"
+          className="bg-red-600 hover:bg-red-700 text-white shadow-lg rounded-lg px-6 py-3"
         >
           Add Franchise
         </button>
