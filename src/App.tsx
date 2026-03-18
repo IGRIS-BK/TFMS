@@ -8,6 +8,7 @@ import Drivers from "./pages/Drivers";
 import FranchiseTemp from "./pages/FranchiseTemp";
 import DashboardLayout from "./layouts/DashboardLayout";
 import ResetPassword from "./pages/ResetPassword";
+import Archives from "./pages/Archives";
 
 export default function App() {
   const [session, setSession] = useState<any>(null);
@@ -56,6 +57,8 @@ export default function App() {
           <Route path="/drivers" element={<Drivers />} />
 
           <Route path="/franchises" element={<FranchiseTemp />} />
+
+          <Route path="/archives" element={<Archives />} />
         </Route>
       )}
 

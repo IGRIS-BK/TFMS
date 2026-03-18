@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { Users, FileText, Activity } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import DashboardChart from "@/components/dashboard/DashboardChart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // Types
@@ -18,16 +18,38 @@ type Franchise = {
 export default function Dashboard() {
   const navigate = useNavigate();
 
+  const [timeRange, setTimeRange] = useState("90d");
   const [recentFranchises, setRecentFranchises] = useState<Franchise[]>([]);
-  const [recentDrivers, setRecentDrivers] = useState<
-    { id: string; full_name: string; date_applied: string }[]
-  >([]);
+
   const [totalDrivers, setTotalDrivers] = useState<number>(0);
   const [totalFranchises, setTotalFranchises] = useState<number>(0);
 
   useEffect(() => {
     checkUser();
     loadDashboardData();
+
+    // 🔥 REALTIME SUBSCRIPTION
+    const channel = supabase
+      .channel("franchise-changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "franchises",
+        },
+        (payload) => {
+          console.log("REALTIME UPDATE:", payload);
+
+          // reload data automatically
+          loadDashboardData();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   async function checkUser() {
@@ -54,21 +76,21 @@ export default function Dashboard() {
       .from("franchises")
       .select(
         `
+  id,
+  unit_no,
+  status,
+  created_at,
+  expires_at,
+  driver:drivers!franchises_driver_id_fkey (
     id,
-    unit_no,
-    status,
-    created_at,
-    driver:drivers!franchises_driver_id_fkey (
-      id,
-      first_name,
-      last_name,
-      middle_initial
-    )
-  `,
+    last_name,
+    first_name,
+    middle_initial
+  )
+`,
       )
-      .order("created_at", { ascending: false })
-      .limit(5);
-    console.log("FRANCHISE DATA:", franchiseData);
+      .order("created_at", { ascending: false });
+    console.log("FRANCHISE DATA:", JSON.stringify(franchiseData, null, 2));
 
     if (franchiseError) {
       console.error("Franchise fetch error:", franchiseError);
@@ -86,39 +108,6 @@ export default function Dashboard() {
       ],
     }));
 
-    // =====================
-    // DRIVERS
-    // =====================
-    const { data: driverData, error: driverError } = await supabase
-      .from("drivers")
-      .select(
-        `
-      id,
-      first_name,
-      last_name,
-      middle_initial,
-      driver_applications (
-        date_applied
-      )
-    `,
-      )
-      .order("date_applied", {
-        foreignTable: "driver_applications",
-        ascending: false,
-      })
-      .limit(4);
-
-    if (driverError) {
-      console.error("Driver fetch error:", driverError);
-    }
-
-    const formattedDrivers = (driverData || []).map((d: any) => ({
-      id: String(d.id),
-      full_name:
-        `${d.last_name}, ${d.first_name} ${d.middle_initial || ""}`.trim(),
-      date_applied: d.driver_applications?.[0]?.date_applied || null,
-    }));
-
     const { count: driverCount } = await supabase
       .from("drivers")
       .select("*", { count: "exact", head: true });
@@ -127,202 +116,115 @@ export default function Dashboard() {
     // SET STATE
     // =====================
     setRecentFranchises(formattedFranchises); // ✅ FIXED
-    setRecentDrivers(formattedDrivers);
     setTotalDrivers(driverCount || 0);
     setTotalFranchises(franchiseCount || 0);
   }
 
   return (
-  <main className="w-full min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-    {/* HEADER */}
-    <div className="bg-white/90 backdrop-blur border-b border-gray-200 px-6 py-4 flex justify-between items-center shadow-sm sticky top-0 z-20">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">
-          Dashboard Overview
-        </h1>
-        <p className="text-xs text-gray-500">System Activity & Records</p>
+    <main className="w-full min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      {/* HEADER */}
+      <div className="bg-white/90 backdrop-blur border-b border-gray-200 px-6 py-4 flex justify-between items-center shadow-sm sticky top-0 z-20">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">
+            Dashboard Overview
+          </h1>
+          <p className="text-xs text-gray-500">System Activity & Records</p>
+        </div>
       </div>
-    </div>
 
-    {/* BODY */}
-    <div className="p-6 space-y-6">
-
-      {/* STATS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-
-        {/* TOTAL DRIVERS */}
-        <Card className="shadow-lg rounded-xl border border-gray-100 bg-white hover:shadow-xl transition">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase">
-                Total Operators
-              </p>
-              <h3 className="text-3xl font-bold text-gray-900">
-                {totalDrivers}
-              </h3>
-            </div>
-
-            <div className="h-10 w-10 bg-red-100 text-red-600 rounded-lg flex items-center justify-center">
-              <Users className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* TOTAL FRANCHISES */}
-        <Card className="shadow-lg rounded-xl border border-gray-100 bg-white hover:shadow-xl transition">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase">
-                Active Franchises
-              </p>
-              <h3 className="text-3xl font-bold text-gray-900">
-                {totalFranchises}
-              </h3>
-            </div>
-
-            <div className="h-10 w-10 bg-red-100 text-red-600 rounded-lg flex items-center justify-center">
-              <FileText className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* SYSTEM STATUS */}
-        <Card className="shadow-lg rounded-xl border border-white bg-gradient-to-r from-red-600 to-red-500 text-white">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-white/80 uppercase">
-                System Status
-              </p>
-
-              <div className="flex items-center gap-2 mt-1 font-bold">
-                <span className="h-2 w-2 bg-green-300 rounded-full"></span>
-                Online
+      {/* BODY */}
+      <div className="p-6 space-y-6">
+        {/* STATS */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* TOTAL DRIVERS */}
+          <Card className="shadow-lg rounded-xl border border-gray-100 bg-white hover:shadow-xl transition">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-gray-400 uppercase">
+                  Total Operators
+                </p>
+                <h3 className="text-3xl font-bold text-gray-900">
+                  {totalDrivers}
+                </h3>
               </div>
-            </div>
 
-            <Activity className="h-5 w-5 text-white/80" />
-          </CardContent>
-        </Card>
+              <div className="h-10 w-10 bg-red-100 text-red-600 rounded-lg flex items-center justify-center">
+                <Users className="h-5 w-5" />
+              </div>
+            </CardContent>
+          </Card>
 
-      </div>
+          {/* TOTAL FRANCHISES */}
+          <Card className="shadow-lg rounded-xl border border-gray-100 bg-white hover:shadow-xl transition">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-gray-400 uppercase">
+                  Active Franchises
+                </p>
+                <h3 className="text-3xl font-bold text-gray-900">
+                  {totalFranchises}
+                </h3>
+              </div>
 
-      {/* MAIN GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="h-10 w-10 bg-red-100 text-red-600 rounded-lg flex items-center justify-center">
+                <FileText className="h-5 w-5" />
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* FRANCHISE ACTIVITY */}
-        <Card className="lg:col-span-8 shadow-lg rounded-xl border border-gray-100 bg-white overflow-hidden">
-          <CardHeader className="px-6 py-3 border-b bg-gray-50">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-bold">
-                Franchise Activity
-              </CardTitle>
+          {/* SYSTEM STATUS */}
+          <Card className="shadow-lg rounded-xl border border-white bg-gradient-to-r from-red-600 to-red-500 text-white">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-white/80 uppercase">
+                  System Status
+                </p>
 
-              <Button
-                size="sm"
-                className="rounded-xl bg-red-600 text-white border border-white hover:bg-red-700 shadow-md"
-                onClick={() => navigate("/franchises")}
+                <div className="flex items-center gap-2 mt-1 font-bold">
+                  <span className="h-2 w-2 bg-green-300 rounded-full"></span>
+                  Online
+                </div>
+              </div>
+
+              <Activity className="h-5 w-5 text-white/80" />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* MAIN GRID */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <Card className="lg:col-span-8 shadow-lg rounded-xl border bg-white">
+            <CardHeader className="flex flex-row items-center justify-between px-6 py-3 border-b bg-gray-50">
+              <div>
+                <CardTitle className="text-sm font-bold">
+                  Franchise Activity
+                </CardTitle>
+                <p className="text-xs text-gray-500">
+                  Trends of New, Renew, and Expired franchises
+                </p>
+              </div>
+
+              {/* 🔥 FILTER */}
+              <select
+                className="text-xs border rounded-md px-2 py-1"
+                onChange={(e) => setTimeRange(e.target.value)}
               >
-                View All
-              </Button>
-            </div>
-          </CardHeader>
+                <option value="day">Day</option>
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+                <option value="year">Year</option>
+              </select>
+            </CardHeader>
 
-          <div className="max-h-[80vh] overflow-y-visible rounded-xl">
-            {recentFranchises.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-gray-400 text-sm">
-                No activity recorded.
-              </div>
-            ) : (
-              recentFranchises.map((f) => (
-                <div
-                  key={f.id}
-                  className="px-6 py-4 flex justify-between hover:bg-gray-50 transition"
-                >
-                  <div className="flex gap-4">
-                    <div className="h-9 w-9 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-sm font-bold">
-                      {f.owners?.[0]?.full_name?.charAt(0) || "U"}
-                    </div>
-
-                    <div>
-                      <p className="text-sm font-semibold">
-                        {f.owners?.[0]?.full_name || "Unknown"}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Unit: {f.unit_no}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`px-3 py-1 text-xs font-medium rounded-full border
-                    ${
-                      f.status === "New"
-                        ? "border-red-200 bg-red-50 text-red-600"
-                        : "border-amber-300 bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    {f.status}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
-
-        {/* NEWEST DRIVERS */}
-        <Card className="lg:col-span-4 shadow-lg rounded-xl border border-gray-100 bg-white overflow-hidden">
-          <CardHeader className="px-6 py-3 border-b bg-gray-50">
-            <CardTitle className="text-sm font-bold text-gray-800">
-              Newest Operators
-            </CardTitle>
-          </CardHeader>
-
-          <div className="max-h-[300px] overflow-y-auto divide-y">
-            {recentDrivers.length === 0 ? (
-              <p className="text-gray-500 text-sm p-6 text-center">
-                No operators found.
-              </p>
-            ) : (
-              recentDrivers.map((driver) => (
-                <div
-                  key={driver.id}
-                  className="flex items-center gap-4 px-6 py-4 hover:bg-gray-50 transition"
-                >
-                  <div className="w-10 h-10 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-bold uppercase shrink-0">
-                    {driver.full_name?.charAt(0) || "?"}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 truncate">
-                      {driver.full_name}
-                    </p>
-
-                    <p className="text-xs text-gray-500">
-                      Applied:{" "}
-                      {driver.date_applied
-                        ? new Date(driver.date_applied).toLocaleDateString()
-                        : "-"}
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="p-4 border-t bg-gray-50">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-xl bg-red-600 text-white border border-white hover:bg-red-700 shadow-md"
-              onClick={() => navigate("/drivers")}
-            >
-              Open Directory →
-            </Button>
-          </div>
-        </Card>
-
+            <CardContent className="p-4">
+              <DashboardChart
+                franchises={recentFranchises}
+                timeRange={timeRange}
+              />
+            </CardContent>
+          </Card>
+        </div>
       </div>
-    </div>
-  </main>
-);
+    </main>
+  );
 }

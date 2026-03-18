@@ -228,7 +228,9 @@ export default function Franchise() {
               <DropdownMenuLabel>Status Filter</DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={statusFilter}
-                onValueChange={(value) => setStatusFilter(value as StatusFilter)}
+                onValueChange={(value) =>
+                  setStatusFilter(value as StatusFilter)
+                }
               >
                 <DropdownMenuRadioItem value="All">All</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="New">New</DropdownMenuRadioItem>
@@ -249,6 +251,7 @@ export default function Franchise() {
         onEdit={handleEdit}
         onDelete={handleDelete}
         onStatusChange={updateStatus}
+        fetchFranchises={loadFranchises}
       />
 
       {open && (

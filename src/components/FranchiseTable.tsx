@@ -3,6 +3,7 @@ import Modal from "@/components/ui/Modal";
 import TablePagination from "@/components/ui/TablePagination";
 import { generateFranchiseExcel } from "../components/item/generateFranchiseExcel";
 import type { Franchise } from "../types/franchise";
+import FranchiseCancelation from "@/components/cancelation/franchiseCancelation";
 
 export type FranchiseRow = {
   [x: string]: any;
@@ -48,6 +49,7 @@ type Props = {
   onEdit: (row: FranchiseRow) => void;
   onDelete: (id: string) => void | Promise<void>;
   onStatusChange?: (id: string, status: "New" | "Renew") => void;
+  fetchFranchises: () => void;
 };
 
 function formatDateOnly(value: unknown) {
@@ -94,7 +96,8 @@ function mapRowToFranchise(row: FranchiseRow): Franchise {
   return {
     id: Number(row.id),
     franchiseNo: row.franchise_no ?? "",
-    driverName: `${row.first_name ?? ""} ${row.middle_initial ?? ""} ${row.last_name ?? ""}`.trim(),
+    driverName:
+      `${row.first_name ?? ""} ${row.middle_initial ?? ""} ${row.last_name ?? ""}`.trim(),
     driver: {
       fullAddress: `${row.zone ?? ""}, ${row.barangay ?? ""}, ${row.city ?? ""}, ${row.province ?? ""}`,
       driver_vehicles: safeVehicles,
@@ -132,12 +135,15 @@ export default function FranchiseTable({
   franchises,
   onEdit,
   onDelete,
+  fetchFranchises,
 }: Props) {
-  const [selectedFranchise, setSelectedFranchise] = useState<FranchiseRow | null>(null);
+  const [selectedFranchise, setSelectedFranchise] =
+    useState<FranchiseRow | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [franchiseToDelete, setFranchiseToDelete] = useState<FranchiseRow | null>(null);
+  const [franchiseToDelete, setFranchiseToDelete] =
+    useState<FranchiseRow | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [page, setPage] = useState(1);
@@ -310,7 +316,10 @@ export default function FranchiseTable({
                 const isExpired = isExpiredByDate(expiry);
 
                 return (
-                  <tr key={row.id} className="transition-colors hover:bg-gray-50/80">
+                  <tr
+                    key={row.id}
+                    className="transition-colors hover:bg-gray-50/80"
+                  >
                     <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3">
                       {row.franchise_no}
                     </td>
@@ -338,10 +347,14 @@ export default function FranchiseTable({
                             }`}
                           >
                             {row.status === "New" && !isExpired && (
-                              <span className="text-xs font-bold text-white">✓</span>
+                              <span className="text-xs font-bold text-white">
+                                ✓
+                              </span>
                             )}
                           </span>
-                          <span className="text-xs font-medium text-gray-700">N</span>
+                          <span className="text-xs font-medium text-gray-700">
+                            N
+                          </span>
                         </div>
 
                         <div className="inline-flex items-center gap-1">
@@ -353,10 +366,14 @@ export default function FranchiseTable({
                             }`}
                           >
                             {row.status === "Renew" && !isExpired && (
-                              <span className="text-xs font-bold text-white">✓</span>
+                              <span className="text-xs font-bold text-white">
+                                ✓
+                              </span>
                             )}
                           </span>
-                          <span className="text-xs font-medium text-gray-700">R</span>
+                          <span className="text-xs font-medium text-gray-700">
+                            R
+                          </span>
                         </div>
 
                         <div className="inline-flex items-center gap-1">
@@ -368,10 +385,14 @@ export default function FranchiseTable({
                             }`}
                           >
                             {isExpired && (
-                              <span className="text-xs font-bold text-white">✓</span>
+                              <span className="text-xs font-bold text-white">
+                                ✓
+                              </span>
                             )}
                           </span>
-                          <span className="text-xs font-medium text-gray-700">E</span>
+                          <span className="text-xs font-medium text-gray-700">
+                            E
+                          </span>
                         </div>
                       </div>
                     </td>
@@ -423,22 +444,32 @@ export default function FranchiseTable({
                     </td>
 
                     <td className="whitespace-nowrap border-b border-gray-300 px-4 py-3 text-center">
-                      <button
-                        onClick={() => handleView(row)}
-                        className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
-                      >
-                        View
-                      </button>
+                      <div className="flex justify-center gap-2">
+                        {/* VIEW */}
+                        <button
+                          onClick={() => handleView(row)}
+                          className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
+                        >
+                          View
+                        </button>
 
-                      <button
-                        onClick={() => {
-                          setFranchiseToDelete(row);
-                          setDeleteModalOpen(true);
-                        }}
-                        className="ml-2 inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-700"
-                      >
-                        Delete
-                      </button>
+                        {/* DELETE */}
+                        <button
+                          onClick={() => {
+                            setFranchiseToDelete(row);
+                            setDeleteModalOpen(true);
+                          }}
+                          className="inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-700"
+                        >
+                          Delete
+                        </button>
+
+                        {/* ✅ CANCEL */}
+                        <FranchiseCancelation
+                          franchise={row}
+                          onSuccess={fetchFranchises}
+                        />
+                      </div>
                     </td>
                   </tr>
                 );
@@ -469,7 +500,9 @@ export default function FranchiseTable({
             <div className="sticky top-0 z-10 rounded-t-2xl bg-gradient-to-r from-blue-800 to-blue-600 px-6 py-4 shadow-sm">
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h2 className="text-xl font-bold text-white">Franchise Details</h2>
+                  <h2 className="text-xl font-bold text-white">
+                    Franchise Details
+                  </h2>
                   <p className="text-sm text-blue-100">
                     Complete franchise and vehicle record
                   </p>
@@ -478,7 +511,9 @@ export default function FranchiseTable({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() =>
-                      generateFranchiseExcel(mapRowToFranchise(selectedFranchise))
+                      generateFranchiseExcel(
+                        mapRowToFranchise(selectedFranchise),
+                      )
                     }
                     className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white shadow transition hover:bg-blue-700"
                   >
@@ -567,7 +602,8 @@ export default function FranchiseTable({
                       Name
                     </p>
                     <p className="mt-1 text-base font-medium text-gray-900">
-                      {selectedFranchise.last_name}, {selectedFranchise.first_name}{" "}
+                      {selectedFranchise.last_name},{" "}
+                      {selectedFranchise.first_name}{" "}
                       {selectedFranchise.middle_initial}
                     </p>
                   </div>

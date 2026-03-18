@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
-import { LayoutDashboard, LogOut, Menu, Users, Store } from "lucide-react";
+import {
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Users,
+  Store,
+  Archive, // ✅ NEW ICON
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Sidebar() {
@@ -43,9 +50,9 @@ export default function Sidebar() {
         <button
           onClick={() => setCollapsed(!collapsed)}
           className="p-2 rounded-lg bg-red-600 border border-white/80
-  shadow-[0_4px_12px_rgba(255,255,255,0.25)]
-  hover:bg-red-500 hover:shadow-[0_6px_16px_rgba(255,255,255,0.35)]
-  transition"
+          shadow-[0_4px_12px_rgba(255,255,255,0.25)]
+          hover:bg-red-500 hover:shadow-[0_6px_16px_rgba(255,255,255,0.35)]
+          transition"
         >
           <Menu className="h-5 w-5 text-white" />
         </button>
@@ -57,12 +64,12 @@ export default function Sidebar() {
         <Button
           variant="ghost"
           className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
-        border border-white/70
-        ${
-          isActive("/")
-            ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
-            : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
-        }`}
+          border border-white/70
+          ${
+            isActive("/")
+              ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
+              : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
+          }`}
           onClick={() => navigate("/")}
         >
           <LayoutDashboard className="h-5 w-5" />
@@ -73,12 +80,12 @@ export default function Sidebar() {
         <Button
           variant="ghost"
           className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
-        border border-white/70
-        ${
-          isActive("/drivers")
-            ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
-            : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
-        }`}
+          border border-white/70
+          ${
+            isActive("/drivers")
+              ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
+              : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
+          }`}
           onClick={() => navigate("/drivers")}
         >
           <Users className="h-5 w-5" />
@@ -89,16 +96,32 @@ export default function Sidebar() {
         <Button
           variant="ghost"
           className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
-        border border-white/70
-        ${
-          isActive("/franchises")
-            ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
-            : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
-        }`}
+          border border-white/70
+          ${
+            isActive("/franchises")
+              ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
+              : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
+          }`}
           onClick={() => navigate("/franchises")}
         >
           <Store className="h-5 w-5" />
           {!collapsed && "Franchise Records"}
+        </Button>
+
+        {/* 🔥 ARCHIVES (NEW) */}
+        <Button
+          variant="ghost"
+          className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
+          border border-white/70
+          ${
+            isActive("/archives")
+              ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
+              : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
+          }`}
+          onClick={() => navigate("/archives")}
+        >
+          <Archive className="h-5 w-5" />
+          {!collapsed && "Archives"}
         </Button>
       </nav>
 
@@ -107,9 +130,9 @@ export default function Sidebar() {
         <Button
           variant="ghost"
           className="w-full justify-start gap-3 rounded-xl border border-white/70
-        bg-red-500 text-white hover:bg-red-600
-        shadow-[0_4px_14px_rgba(255,255,255,0.18)]
-        transition"
+          bg-red-500 text-white hover:bg-red-600
+          shadow-[0_4px_14px_rgba(255,255,255,0.18)]
+          transition"
           onClick={logout}
         >
           <LogOut className="h-4 w-4" />
