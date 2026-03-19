@@ -4,6 +4,14 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 /* ================= TYPES ================= */
+type Vehicle = {
+  id: string;
+  make?: string | null;
+  model?: string | null;
+  plate_no?: string | null;
+  motor_no?: string | null;
+};
+
 type Franchise = {
   id: string;
   driver_id: string | null;
@@ -16,10 +24,11 @@ type Franchise = {
   expires_at?: string | null;
   toda?: string | null;
 
-  // ✅ DRIVER INFO (IMPORTANT)
   first_name?: string | null;
   last_name?: string | null;
   middle_initial?: string | null;
+
+  vehicle?: Vehicle[];
 };
 
 /* ================= COMPONENT ================= */
@@ -31,79 +40,125 @@ export default function FranchiseCancelation({
   onSuccess?: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
+  const [selectedVehicles, setSelectedVehicles] = useState<Vehicle[]>([]);
+
+  /* ================= SELECT VEHICLE ================= */
+  const handleVehicleSelect = (vehicle: Vehicle, checked: boolean) => {
+    if (checked) {
+      setSelectedVehicles((prev) => [...prev, vehicle]);
+    } else {
+      setSelectedVehicles((prev) =>
+        prev.filter((v) => v.id !== vehicle.id)
+      );
+    }
+  };
 
   /* ================= CANCEL FUNCTION ================= */
   const handleCancel = async () => {
-    console.log("FRANCHISE DATA:", franchise);
-  console.log("REASON:", reason);
+    if (selectedVehicles.length === 0) {
+      alert("Please select at least one vehicle");
+      return;
+    }
 
-    if (!reason.trim()) {
-      alert("Please enter a cancellation reason");
+    if (!franchise.driver_id) {
+      alert("Missing driver ID");
       return;
     }
 
     setLoading(true);
 
     try {
-      // ✅ BUILD DRIVER NAME (FIXED)
       const driverName =
         `${franchise.first_name ?? ""} ${franchise.middle_initial ?? ""} ${franchise.last_name ?? ""}`
           .replace(/\s+/g, " ")
           .trim();
 
+      // 🔥 PREVENT DUPLICATE CANCEL
+      const { data: existing } = await supabase
+        .from("franchise_cancellations")
+        .select("vehicle_id")
+        .in(
+          "vehicle_id",
+          selectedVehicles.map((v) => v.id)
+        );
+
+      if (existing && existing.length > 0) {
+        alert("Some selected vehicles are already cancelled");
+        setLoading(false);
+        return;
+      }
+
+      // ✅ 1. INSERT INTO ARCHIVE
       const { error: insertError } = await supabase
         .from("franchise_cancellations")
-        .insert([
-          {
+        .insert(
+          selectedVehicles.map((v) => ({
             original_franchise_id: franchise.id,
+            driver_id: franchise.driver_id,
 
-            // ✅ FIXED
-           driver_name: driverName,
-
-            // ✅ FIXED
-            cancellation_reason: reason || "No reason provided",
+            driver_name: driverName,
 
             franchise_no: franchise.franchise_no ?? "",
-            unit_no: franchise.unit_no ?? "",
-            status: franchise.status ?? "",
-            unit_count: franchise.unit_count ?? 0,
-            created_at: franchise.created_at ?? null,
-            expires_at: franchise.expires_at ?? null,
             toda: franchise.toda ?? "",
 
+            vehicle_id: v.id,
+            plate_no: v.plate_no,
+            motor_no: v.motor_no,
+
+            unit_no: franchise.unit_no ?? "",
+            unit_count: 1,
+
+            status: franchise.status ?? "",
+            created_at: franchise.created_at ?? null,
+            expires_at: franchise.expires_at ?? null,
+
             cancelled_at: new Date().toISOString(),
-          },
-        ]);
+          }))
+        );
 
-      if (insertError) {
-        console.error("Insert error:", insertError);
-        alert(insertError.message);
-        throw insertError;
+      if (insertError) throw insertError;
+
+      // 🔥 2. REMOVE VEHICLE FROM FRANCHISE (CORRECT FIX)
+      for (const v of selectedVehicles) {
+        const { error } = await supabase
+          .from("franchise_vehicles")
+          .delete()
+          .eq("vehicle_id", v.id)
+          .eq("franchise_id", franchise.id);
+
+        if (error) throw error;
       }
 
-      // ✅ DELETE FROM MAIN TABLE
-      const { error: deleteError } = await supabase
-        .from("franchises")
-        .delete()
-        .eq("id", franchise.id);
+      // 🔥 3. UPDATE UNIT COUNT
+      const totalVehicles = franchise.vehicle?.length || 0;
+      const remainingUnits = totalVehicles - selectedVehicles.length;
 
-      if (deleteError) {
-        console.error("Delete error:", deleteError);
-        alert(deleteError.message);
-        throw deleteError;
+      if (remainingUnits <= 0) {
+        const { error } = await supabase
+          .from("franchises")
+          .delete()
+          .eq("id", franchise.id);
+
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("franchises")
+          .update({ unit_count: remainingUnits })
+          .eq("id", franchise.id);
+
+        if (error) throw error;
       }
 
-      // ✅ SUCCESS
-      alert("Franchise moved to Archives ✅");
+      alert("Selected vehicle(s) cancelled ✅");
 
       setOpen(false);
-      setReason("");
+      setSelectedVehicles([]);
 
-      if (onSuccess) onSuccess(); // 🔥 refresh table
+      if (onSuccess) onSuccess();
     } catch (err) {
-      console.error("Cancellation failed:", err);
+      console.error("Cancel failed:", err);
+      alert("Failed to cancel");
     } finally {
       setLoading(false);
     }
@@ -112,7 +167,6 @@ export default function FranchiseCancelation({
   /* ================= UI ================= */
   return (
     <>
-      {/* CANCEL BUTTON */}
       <button
         onClick={() => setOpen(true)}
         disabled={loading}
@@ -121,27 +175,45 @@ export default function FranchiseCancelation({
         Cancel
       </button>
 
-      {/* MODAL */}
       {open && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 w-[400px] shadow-xl">
             <h2 className="text-lg font-bold mb-3 text-red-600">
-              Cancel Franchise
+              Cancel Vehicle(s)
             </h2>
 
-            <p className="text-sm text-gray-600 mb-2">
-              Enter reason for cancellation:
-            </p>
+            <div className="space-y-3 max-h-[300px] overflow-y-auto">
+              <p className="text-sm font-semibold text-gray-700">
+                Select vehicle(s) to cancel:
+              </p>
 
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="w-full border rounded-md p-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-red-500"
-              rows={4}
-              placeholder="Type reason..."
-            />
+              {franchise.vehicle?.map((v) => (
+                <label
+                  key={v.id}
+                  className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    onChange={(e) =>
+                      handleVehicleSelect(v, e.target.checked)
+                    }
+                    className="h-4 w-4"
+                  />
 
-            <div className="flex justify-end gap-2">
+                  <div className="text-sm">
+                    <p className="font-medium">
+                      {v.make} {v.model}
+                    </p>
+                    <p className="text-gray-500 text-xs">
+                      Plate: {v.plate_no || "-"} | Motor:{" "}
+                      {v.motor_no || "-"}
+                    </p>
+                  </div>
+                </label>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-2 mt-4">
               <button
                 onClick={() => setOpen(false)}
                 className="px-3 py-1.5 rounded-md bg-gray-200 text-sm hover:bg-gray-300"

@@ -134,17 +134,11 @@ function renderVehicleCells(
 export default function FranchiseTable({
   franchises,
   onEdit,
-  onDelete,
   fetchFranchises,
 }: Props) {
   const [selectedFranchise, setSelectedFranchise] =
     useState<FranchiseRow | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [franchiseToDelete, setFranchiseToDelete] =
-    useState<FranchiseRow | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(7);
@@ -162,25 +156,6 @@ export default function FranchiseTable({
     setIsModalOpen(true);
   };
 
-  const confirmDelete = async () => {
-    if (!franchiseToDelete) return;
-
-    setIsDeleting(true);
-
-    try {
-      await onDelete(franchiseToDelete.id);
-      setDeleteModalOpen(false);
-      setFranchiseToDelete(null);
-
-      if (paginatedData.length === 1 && page > 1) {
-        setPage((prev) => prev - 1);
-      }
-    } catch (error) {
-      console.error("Delete failed:", error);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   const franchiseDetailStatus =
     selectedFranchise && isExpiredByDate(resolveExpiry(selectedFranchise))
@@ -453,17 +428,6 @@ export default function FranchiseTable({
                           View
                         </button>
 
-                        {/* DELETE */}
-                        <button
-                          onClick={() => {
-                            setFranchiseToDelete(row);
-                            setDeleteModalOpen(true);
-                          }}
-                          className="inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-700"
-                        >
-                          Delete
-                        </button>
-
                         {/* ✅ CANCEL */}
                         <FranchiseCancelation
                           franchise={row}
@@ -715,30 +679,6 @@ export default function FranchiseTable({
             </div>
           </div>
         )}
-      </Modal>
-
-      <Modal
-        isopen={deleteModalOpen}
-        setonOpen={() => !isDeleting && setDeleteModalOpen(false)}
-        title="This action cannot be undone."
-      >
-        <div className="flex justify-end gap-3 pt-6">
-          <button
-            onClick={() => setDeleteModalOpen(false)}
-            className="rounded border px-4 py-2 text-sm hover:bg-gray-100"
-            disabled={isDeleting}
-          >
-            Cancel
-          </button>
-
-          <button
-            onClick={confirmDelete}
-            className="rounded bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
-            disabled={isDeleting}
-          >
-            {isDeleting ? "Deleting..." : "Delete"}
-          </button>
-        </div>
       </Modal>
     </>
   );

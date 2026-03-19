@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import ArchivesTable from "@/components/archives/archivesTable";
+import { toast } from "sonner";
 
 export default function Archives() {
   const [archives, setArchives] = useState<any[]>([]);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
 
   async function loadArchives() {
     const { data, error } = await supabase
@@ -18,47 +21,102 @@ export default function Archives() {
     setArchives(data || []);
   }
 
+  // ✅ RESTORE (CORRECT RELATIONAL FIX)
+  const handleRestore = async (item: any) => {
+    if (loadingId) return;
+
+    setLoadingId(item.id);
+
+    try {
+      // 🔥 1. RE-LINK VEHICLE TO FRANCHISE
+      const { error: linkError } = await supabase
+        .from("franchise_vehicles")
+        .insert([
+          {
+            franchise_id: item.original_franchise_id,
+            vehicle_id: item.vehicle_id,
+          },
+        ]);
+
+      if (linkError) throw linkError;
+
+      // 🔥 2. UPDATE UNIT COUNT
+      const { data: franchise } = await supabase
+        .from("franchises")
+        .select("unit_count")
+        .eq("id", item.original_franchise_id)
+        .single();
+
+      if (franchise) {
+        await supabase
+          .from("franchises")
+          .update({
+            unit_count: (franchise.unit_count || 0) + 1,
+          })
+          .eq("id", item.original_franchise_id);
+      }
+
+      // 🔥 3. REMOVE FROM ARCHIVE
+      const { error: deleteError } = await supabase
+        .from("franchise_cancellations")
+        .delete()
+        .eq("id", item.id);
+
+      if (deleteError) throw deleteError;
+
+      // ✅ UPDATE UI
+      setArchives((prev) => prev.filter((a) => a.id !== item.id));
+
+      toast.success("Vehicle restored successfully ✅");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to restore ❌");
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
+  // ❌ DELETE PERMANENT
+  const handleDelete = async (id: string) => {
+    if (loadingId) return;
+
+    setLoadingId(id);
+
+    try {
+      const { error } = await supabase
+        .from("franchise_cancellations")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+
+      setArchives((prev) => prev.filter((a) => a.id !== id));
+
+      toast.success("Archive deleted permanently 🗑");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to delete ❌");
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
   useEffect(() => {
     loadArchives();
   }, []);
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Archived Franchises</h1>
+      <h1 className="text-2xl font-bold mb-4">
+        Archived Franchises
+      </h1>
 
-      <div className="bg-white border rounded-xl shadow-sm overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-100">
-            <tr>
-              <th className="p-3 text-left">Franchise No</th>
-              <th className="p-3 text-left">Driver</th>
-              <th className="p-3 text-left">Reason</th>
-              <th className="p-3 text-left">Date Cancelled</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {archives.map((a) => (
-              <tr key={a.id} className="border-t">
-                <td className="p-3">{a.franchise_no}</td>
-                <td className="p-3">{a.driver_name}</td>
-                <td className="p-3">{a.cancellation_reason}</td>
-                <td className="p-3">
-                  {new Date(a.cancelled_at).toLocaleDateString()}
-                </td>
-              </tr>
-            ))}
-
-            {archives.length === 0 && (
-              <tr>
-                <td colSpan={4} className="text-center p-6 text-gray-400">
-                  No archived records
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ArchivesTable
+        archives={archives}
+        onDelete={handleDelete}
+        onRestore={handleRestore}
+        loadingId={loadingId}
+      />
     </div>
   );
 }
