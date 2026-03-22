@@ -26,14 +26,6 @@ export type Driver = {
     plate_no?: string;
     sc_no?: string;
   }[];
-  driver_applications?: {
-    [x: string]: string;
-    status?: "New" | "Renewal" | "Renew";
-    ownership?: "Single Proprietor" | "Single" | "Partnership" | "Cooperative";
-    unit_count?: number;
-    date_created?: string;
-    date_applied?: string;
-  }[];
 };
 
 type Props = {

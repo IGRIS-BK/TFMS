@@ -154,7 +154,10 @@ export default function Franchise() {
       toda: row.toda ?? "",
       driver_id: row.driver_id ?? null,
       unit_no: row.unit_no ?? null,
-      unit_count: row.unit_count ?? null,
+
+      // ✅ FIXED HERE
+      unit_count: Array.isArray(row.vehicle) ? row.vehicle.length : 0,
+
       created_at: row.created_at ?? null,
       expires_at: row.expires_at ?? null,
       vehicle: Array.isArray(row.vehicle) ? row.vehicle : [],

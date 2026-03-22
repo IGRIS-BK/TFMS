@@ -156,7 +156,6 @@ export default function FranchiseTable({
     setIsModalOpen(true);
   };
 
-
   const franchiseDetailStatus =
     selectedFranchise && isExpiredByDate(resolveExpiry(selectedFranchise))
       ? "Expired"
@@ -396,7 +395,7 @@ export default function FranchiseTable({
                     </td>
 
                     <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-center text-xs">
-                      {row.unit_no ?? "-"}
+                      {`Unit ${Array.isArray(row.vehicle) ? row.vehicle.length : 0}`}
                     </td>
 
                     <td className="whitespace-nowrap border-b border-r border-gray-300 px-4 py-3 text-xs">

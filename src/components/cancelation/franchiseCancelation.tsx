@@ -56,113 +56,104 @@ export default function FranchiseCancelation({
 
   /* ================= CANCEL FUNCTION ================= */
   const handleCancel = async () => {
-    if (selectedVehicles.length === 0) {
-      alert("Please select at least one vehicle");
-      return;
-    }
+  if (selectedVehicles.length === 0) {
+    alert("Please select at least one vehicle");
+    return;
+  }
 
-    if (!franchise.driver_id) {
-      alert("Missing driver ID");
-      return;
-    }
+  if (!franchise.driver_id) {
+    alert("Missing driver ID");
+    return;
+  }
 
-    setLoading(true);
+  setLoading(true);
 
-    try {
-      const driverName =
-        `${franchise.first_name ?? ""} ${franchise.middle_initial ?? ""} ${franchise.last_name ?? ""}`
-          .replace(/\s+/g, " ")
-          .trim();
+  try {
+    const driverName =
+      `${franchise.first_name ?? ""} ${franchise.middle_initial ?? ""} ${franchise.last_name ?? ""}`
+        .replace(/\s+/g, " ")
+        .trim();
 
-      // 🔥 PREVENT DUPLICATE CANCEL
-      const { data: existing } = await supabase
-        .from("franchise_cancellations")
-        .select("vehicle_id")
-        .in(
-          "vehicle_id",
-          selectedVehicles.map((v) => v.id)
-        );
+    // 🔥 PREVENT DUPLICATE CANCEL
+    const { data: existing } = await supabase
+      .from("franchise_cancellations")
+      .select("vehicle_id")
+      .in(
+        "vehicle_id",
+        selectedVehicles.map((v) => v.id)
+      );
 
-      if (existing && existing.length > 0) {
-        alert("Some selected vehicles are already cancelled");
-        setLoading(false);
-        return;
-      }
-
-      // ✅ 1. INSERT INTO ARCHIVE
-      const { error: insertError } = await supabase
-        .from("franchise_cancellations")
-        .insert(
-          selectedVehicles.map((v) => ({
-            original_franchise_id: franchise.id,
-            driver_id: franchise.driver_id,
-
-            driver_name: driverName,
-
-            franchise_no: franchise.franchise_no ?? "",
-            toda: franchise.toda ?? "",
-
-            vehicle_id: v.id,
-            plate_no: v.plate_no,
-            motor_no: v.motor_no,
-
-            unit_no: franchise.unit_no ?? "",
-            unit_count: 1,
-
-            status: franchise.status ?? "",
-            created_at: franchise.created_at ?? null,
-            expires_at: franchise.expires_at ?? null,
-
-            cancelled_at: new Date().toISOString(),
-          }))
-        );
-
-      if (insertError) throw insertError;
-
-      // 🔥 2. REMOVE VEHICLE FROM FRANCHISE (CORRECT FIX)
-      for (const v of selectedVehicles) {
-        const { error } = await supabase
-          .from("franchise_vehicles")
-          .delete()
-          .eq("vehicle_id", v.id)
-          .eq("franchise_id", franchise.id);
-
-        if (error) throw error;
-      }
-
-      // 🔥 3. UPDATE UNIT COUNT
-      const totalVehicles = franchise.vehicle?.length || 0;
-      const remainingUnits = totalVehicles - selectedVehicles.length;
-
-      if (remainingUnits <= 0) {
-        const { error } = await supabase
-          .from("franchises")
-          .delete()
-          .eq("id", franchise.id);
-
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("franchises")
-          .update({ unit_count: remainingUnits })
-          .eq("id", franchise.id);
-
-        if (error) throw error;
-      }
-
-      alert("Selected vehicle(s) cancelled ✅");
-
-      setOpen(false);
-      setSelectedVehicles([]);
-
-      if (onSuccess) onSuccess();
-    } catch (err) {
-      console.error("Cancel failed:", err);
-      alert("Failed to cancel");
-    } finally {
+    if (existing && existing.length > 0) {
+      alert("Some selected vehicles are already cancelled");
       setLoading(false);
+      return;
     }
-  };
+
+    // ✅ 1. INSERT INTO ARCHIVE
+    const { error: insertError } = await supabase
+      .from("franchise_cancellations")
+      .insert(
+        selectedVehicles.map((v) => ({
+          original_franchise_id: franchise.id,
+          driver_id: franchise.driver_id,
+
+          driver_name: driverName,
+
+          franchise_no: franchise.franchise_no ?? "",
+          toda: franchise.toda ?? "",
+
+          vehicle_id: v.id,
+          plate_no: v.plate_no,
+          motor_no: v.motor_no,
+
+          unit_no: franchise.unit_no ?? "",
+          unit_count: 1,
+
+          status: franchise.status ?? "",
+          created_at: franchise.created_at ?? null,
+          expires_at: franchise.expires_at ?? null,
+
+          cancelled_at: new Date().toISOString(),
+        }))
+      );
+
+    if (insertError) throw insertError;
+
+    // 🔥 2. REMOVE VEHICLE FROM FRANCHISE (SAFE)
+    for (const v of selectedVehicles) {
+      const { error } = await supabase
+        .from("franchise_vehicles")
+        .delete()
+        .eq("vehicle_id", v.id)
+        .eq("franchise_id", franchise.id); // VERY IMPORTANT
+
+      if (error) throw error;
+    }
+
+    // 🔥 3. UPDATE UNIT COUNT ONLY (NO DELETE)
+    const totalVehicles = franchise.vehicle?.length || 0;
+    const remainingUnits = totalVehicles - selectedVehicles.length;
+
+    const { error: updateError } = await supabase
+      .from("franchises")
+      .update({ unit_count: remainingUnits })
+      .eq("id", franchise.id);
+
+    if (updateError) throw updateError;
+
+    alert("Selected vehicle(s) cancelled ✅");
+
+    setOpen(false);
+    setSelectedVehicles([]);
+
+    if (onSuccess) await onSuccess();
+  } catch (err) {
+    console.error("Cancel failed:", err);
+    alert("Failed to cancel");
+  } finally {
+    setLoading(false);
+  }
+};
 
   /* ================= UI ================= */
   return (

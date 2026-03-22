@@ -25,14 +25,9 @@ type SaveFranchiseParams = {
   };
 };
 
-export async function saveFranchise({
-  data,
-  form,
-}: SaveFranchiseParams) {
+export async function saveFranchise({ data, form }: SaveFranchiseParams) {
   if (!data) {
-    const createdAt = form.created_at
-      ? new Date(form.created_at)
-      : new Date();
+    const createdAt = form.created_at ? new Date(form.created_at) : new Date();
 
     const expiresAt = new Date(createdAt);
     expiresAt.setFullYear(expiresAt.getFullYear() + 3);
@@ -60,6 +55,21 @@ export async function saveFranchise({
       .single();
 
     if (error) throw error;
+
+    // 🔥 LINK VEHICLES TO FRANCHISE
+    if (form.vehicle_ids && form.vehicle_ids.length > 0) {
+      const { error: linkError } = await supabase
+        .from("franchise_vehicles")
+        .insert(
+          form.vehicle_ids.map((vid) => ({
+            franchise_id: inserted.id,
+            vehicle_id: vid,
+          })),
+        );
+
+      if (linkError) throw linkError;
+    }
+
     return inserted;
   }
 
@@ -81,9 +91,7 @@ export async function saveFranchise({
   const isExpired = currentExpiry ? currentExpiry < now : false;
 
   if (form.status === "Renew" || isExpired) {
-    const renewalBaseDate = form.created_at
-      ? new Date(form.created_at)
-      : now;
+    const renewalBaseDate = form.created_at ? new Date(form.created_at) : now;
 
     updateData.created_at = renewalBaseDate.toISOString();
 
