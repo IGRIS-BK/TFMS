@@ -169,9 +169,13 @@ export default function Dashboard() {
 
               {/* RIGHT SIDE */}
               <select
-                className="text-xs bg-gray-800 text-white rounded-md px-3 py-1 shadow-sm"
+                className="text-xs bg-white text-gray-700 border border-gray-300 rounded-lg px-3 py-1.5 shadow-sm
+             hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500
+             transition-all cursor-pointer"
+                value={timeRange}
                 onChange={(e) => setTimeRange(e.target.value)}
               >
+                <option value="all">All</option>
                 <option value="day">Day</option>
                 <option value="week">Week</option>
                 <option value="month">Month</option>

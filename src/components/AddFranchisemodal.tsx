@@ -17,6 +17,7 @@ import {
   fetchDriverVehicles,
   saveFranchise,
 } from "../services/franchiseService";
+import { supabase } from "@/lib/supabase";
 
 type DriverDB = Tables<"drivers">;
 
@@ -36,7 +37,7 @@ export default function AddFranchiseModal({
   const [form, setForm] = useState({
     franchise_no: "",
     status: "New",
-    toda: "",
+    toda_id: "",
     driver_id: "",
     vehicle_ids: [] as string[],
     unit_no: "Unit 1" as string | null,
@@ -54,6 +55,7 @@ export default function AddFranchiseModal({
   >([]);
 
   const [driverOpen, setDriverOpen] = useState(false);
+  const [todas, setTodas] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     if (!data) return;
@@ -66,7 +68,7 @@ export default function AddFranchiseModal({
       franchise_no: data.franchise_no?.toString() ?? "",
       status: data.status ?? "New",
       driver_id: data.driver_id ?? "",
-      toda: data.toda ?? "",
+      toda_id: data.toda_id ?? "",
       vehicle_ids: selectedVehicleIds,
       unit_no: data.unit_no ?? `Unit ${selectedVehicleIds.length || 1}`,
       unit_count: selectedVehicleIds.length || data.unit_count || 1,
@@ -79,6 +81,24 @@ export default function AddFranchiseModal({
       handleLoadVehicles(data.driver_id);
     }
   }, [data]);
+
+  useEffect(() => {
+    async function loadTodas() {
+      const { data, error } = await supabase
+        .from("todas")
+        .select("id, name")
+        .order("name", { ascending: true });
+
+      if (error) {
+        toast.error(error.message || "Failed to load TODA");
+        return;
+      }
+
+      setTodas(data || []);
+    }
+
+    loadTodas();
+  }, []);
 
   async function handleLoadVehicles(driverId: string) {
     try {
@@ -357,6 +377,29 @@ export default function AddFranchiseModal({
               </div>
             )}
 
+            {/* TODA */}
+            <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
+                TODA
+              </label>
+
+              <select
+                name="toda_id"
+                value={form.toda_id}
+                onChange={handleChange}
+                className={inputClass}
+                required
+              >
+                <option value="">Select TODA</option>
+                {todas.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* STATUS */}
             <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-sm">
               <label className="mb-2 block text-sm font-semibold text-gray-800">
                 Status

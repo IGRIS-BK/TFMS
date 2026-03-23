@@ -19,7 +19,8 @@ export type FranchiseWithExpiry = {
   id: string;
   franchise_no: string;
   status: string;
-  toda: string;
+  toda?: string;      // for display
+toda_id?: string; 
   driver_id: string | null;
   unit_no: string | null;
   unit_count: number | null;

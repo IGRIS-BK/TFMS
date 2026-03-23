@@ -83,106 +83,119 @@ export default function DashboardChart({
   // FILTER (DAY / WEEK / MONTH / YEAR)
   // =========================
   const filteredData = React.useMemo(() => {
-    if (!chartData.length) return [];
+  if (!chartData.length) return [];
 
-    // DAY = RAW
-    if (timeRange === "day") {
-      return chartData;
-    }
-
-    // WEEK
-    if (timeRange === "week") {
-      const map = new Map();
-
-      chartData.forEach((item) => {
-        const date = new Date(item.date);
-
-        const startOfWeek = new Date(date);
-        const day = date.getDay() || 7;
-        startOfWeek.setDate(date.getDate() - day + 1);
-
-        const key = startOfWeek.toISOString().split("T")[0];
-
-        if (!map.has(key)) {
-          map.set(key, {
-            date: key,
-            new: 0,
-            renew: 0,
-            expired: 0,
-          });
-        }
-
-        const week = map.get(key);
-        week.new += item.new;
-        week.renew += item.renew;
-        week.expired += item.expired;
-      });
-
-      return Array.from(map.values()).sort((a, b) =>
-        a.date.localeCompare(b.date),
-      );
-    }
-
-    // MONTH
-    if (timeRange === "month") {
-      const map = new Map();
-
-      chartData.forEach((item) => {
-        const date = new Date(item.date);
-        const key = `${date.getFullYear()}-${date.getMonth()}`;
-
-        if (!map.has(key)) {
-          map.set(key, {
-            date: new Date(date.getFullYear(), date.getMonth(), 1)
-              .toISOString()
-              .split("T")[0],
-            new: 0,
-            renew: 0,
-            expired: 0,
-          });
-        }
-
-        const month = map.get(key);
-        month.new += item.new;
-        month.renew += item.renew;
-        month.expired += item.expired;
-      });
-
-      return Array.from(map.values()).sort((a, b) =>
-        a.date.localeCompare(b.date),
-      );
-    }
-
-    // YEAR
-    if (timeRange === "year") {
-      const map = new Map();
-
-      chartData.forEach((item) => {
-        const date = new Date(item.date);
-        const key = date.getFullYear();
-
-        if (!map.has(key)) {
-          map.set(key, {
-            date: `${key}-01-01`,
-            new: 0,
-            renew: 0,
-            expired: 0,
-          });
-        }
-
-        const year = map.get(key);
-        year.new += item.new;
-        year.renew += item.renew;
-        year.expired += item.expired;
-      });
-
-      return Array.from(map.values()).sort((a, b) =>
-        a.date.localeCompare(b.date),
-      );
-    }
-
+  // ✅ ALL → return everything (no grouping, no filtering)
+  if (timeRange === "all") {
     return chartData;
-  }, [chartData, timeRange]);
+  }
+
+  // =========================
+  // DAY (raw data)
+  // =========================
+  if (timeRange === "day") {
+    return chartData;
+  }
+
+  // =========================
+  // WEEK
+  // =========================
+  if (timeRange === "week") {
+    const map = new Map();
+
+    chartData.forEach((item) => {
+      const date = new Date(item.date);
+
+      const startOfWeek = new Date(date);
+      const day = date.getDay() || 7;
+      startOfWeek.setDate(date.getDate() - day + 1);
+
+      const key = startOfWeek.toISOString().split("T")[0];
+
+      if (!map.has(key)) {
+        map.set(key, {
+          date: key,
+          new: 0,
+          renew: 0,
+          expired: 0,
+        });
+      }
+
+      const week = map.get(key);
+      week.new += item.new;
+      week.renew += item.renew;
+      week.expired += item.expired;
+    });
+
+    return Array.from(map.values()).sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+  }
+
+  // =========================
+  // MONTH
+  // =========================
+  if (timeRange === "month") {
+    const map = new Map();
+
+    chartData.forEach((item) => {
+      const date = new Date(item.date);
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+
+      if (!map.has(key)) {
+        map.set(key, {
+          date: new Date(date.getFullYear(), date.getMonth(), 1)
+            .toISOString()
+            .split("T")[0],
+          new: 0,
+          renew: 0,
+          expired: 0,
+        });
+      }
+
+      const month = map.get(key);
+      month.new += item.new;
+      month.renew += item.renew;
+      month.expired += item.expired;
+    });
+
+    return Array.from(map.values()).sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+  }
+
+  // =========================
+  // YEAR
+  // =========================
+  if (timeRange === "year") {
+    const map = new Map();
+
+    chartData.forEach((item) => {
+      const date = new Date(item.date);
+      const key = date.getFullYear();
+
+      if (!map.has(key)) {
+        map.set(key, {
+          date: `${key}-01-01`,
+          new: 0,
+          renew: 0,
+          expired: 0,
+        });
+      }
+
+      const year = map.get(key);
+      year.new += item.new;
+      year.renew += item.renew;
+      year.expired += item.expired;
+    });
+
+    return Array.from(map.values()).sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+  }
+
+  return chartData;
+}, [chartData, timeRange]);
 
   // =========================
   // CONFIG

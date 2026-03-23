@@ -7,7 +7,8 @@ import {
   Menu,
   Users,
   Store,
-  Archive, // ✅ NEW ICON
+  Archive,
+  MapPin, // ✅ TODA ICON
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -33,8 +34,7 @@ export default function Sidebar() {
     <aside
       className={`h-screen flex flex-col shrink-0 z-30 transition-all duration-300
       bg-gradient-to-b from-red-700 to-red-600 text-white shadow-2xl
-      ${collapsed ? "w-20" : "w-64"}
-    `}
+      ${collapsed ? "w-20" : "w-64"}`}
     >
       {/* HEADER */}
       <div className="p-5 flex items-center justify-between border-b border-white/20">
@@ -43,7 +43,9 @@ export default function Sidebar() {
             <h2 className="text-lg font-bold tracking-wide">
               Admin<span className="text-white/80">Tricycle</span>
             </h2>
-            <p className="text-[10px] text-red-100 mt-1">Management System</p>
+            <p className="text-[10px] text-red-100 mt-1">
+              Management System
+            </p>
           </div>
         )}
 
@@ -60,6 +62,7 @@ export default function Sidebar() {
 
       {/* NAV */}
       <nav className="flex flex-col gap-3 px-3 py-4 flex-1 overflow-y-auto">
+        
         {/* Dashboard */}
         <Button
           variant="ghost"
@@ -108,7 +111,23 @@ export default function Sidebar() {
           {!collapsed && "Franchise Records"}
         </Button>
 
-        {/* 🔥 ARCHIVES (NEW) */}
+        {/* ✅ TODA */}
+        <Button
+          variant="ghost"
+          className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
+          border border-white/70
+          ${
+            isActive("/toda")
+              ? "bg-red-600 text-white shadow-[0_6px_18px_rgba(255,255,255,0.25)]"
+              : "bg-red-500 text-white hover:bg-red-600 hover:shadow-[0_6px_16px_rgba(255,255,255,0.18)]"
+          }`}
+          onClick={() => navigate("/toda")}
+        >
+          <MapPin className="h-5 w-5" />
+          {!collapsed && "TODA"}
+        </Button>
+
+        {/* Archives */}
         <Button
           variant="ghost"
           className={`w-full justify-start gap-3 rounded-xl font-medium transition-all
@@ -121,7 +140,7 @@ export default function Sidebar() {
           onClick={() => navigate("/archives")}
         >
           <Archive className="h-5 w-5" />
-          {!collapsed && "Archives"}
+          {!collapsed && "Cancel Franchise"}
         </Button>
       </nav>
 

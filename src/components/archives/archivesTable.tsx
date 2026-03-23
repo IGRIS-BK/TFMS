@@ -70,14 +70,13 @@ export default function ArchivesTable({
 
                 <td className="p-3 text-center">
                   <div className="flex justify-center gap-2">
-                    {/* 🔄 RESTORE */}
                     <Button
-                      variant="outline"
                       size="sm"
                       disabled={isLoading}
                       onClick={() => onRestore(a)}
+                      className="bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100 hover:border-blue-300 transition rounded-md px-3"
                     >
-                      {isLoading ? "Restoring..." : "Undo"}
+                      {isLoading ? "Restoring..." : "Restore"}
                     </Button>
 
                     {/* ❌ DELETE */}
@@ -104,7 +103,11 @@ export default function ArchivesTable({
                         </AlertDialogHeader>
 
                         <AlertDialogFooter>
-                          <AlertDialogCancel disabled={isLoading}>
+                          <AlertDialogCancel
+                            disabled={isLoading}
+                            className="border border-gray-300 text-gray-700 bg-white hover:bg-gray-100
+             rounded-md px-4 py-2 text-sm font-medium transition"
+                          >
                             Cancel
                           </AlertDialogCancel>
 

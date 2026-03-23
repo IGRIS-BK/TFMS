@@ -1,4 +1,3 @@
-import type { Database } from "./database.types";
 import { supabase } from "./supabase";
 
 export const drivers = async () => {
@@ -81,7 +80,10 @@ export async function getFranchises() {
       unit_no,
       status,
       unit_count,
-      toda,
+      toda:todas (
+  id,
+  name
+),
       created_at,
       expires_at,
 
@@ -144,7 +146,7 @@ export async function getFranchises() {
         id,
         driver_id: row.driver_id ?? null,
         franchise_no: row.franchise_no ?? "-",
-        toda: row.toda ?? "-",
+        toda: row.toda?.name ?? "-",
         status: statusText,
         created_at: row.created_at ?? null,
         expires_at: row.expires_at ?? null,
@@ -196,11 +198,12 @@ export async function getFranchises() {
 
 // ================= DASHBOARD STATS =================
 export async function getDashboardStats(
-  range: "day" | "week" | "month" | "year",
+  range: "all" | "day" | "week" | "month" | "year",
 ) {
   const now = new Date();
-  let fromDate = new Date();
+  let fromDate: Date | null = new Date();
 
+  // ✅ HANDLE RANGE
   if (range === "day") {
     fromDate.setDate(now.getDate() - 1);
   } else if (range === "week") {
@@ -209,49 +212,86 @@ export async function getDashboardStats(
     fromDate.setMonth(now.getMonth() - 1);
   } else if (range === "year") {
     fromDate.setFullYear(now.getFullYear() - 1);
+  } else {
+    fromDate = null; // ✅ "all"
   }
 
-  const fromISO = fromDate.toISOString();
+  const fromISO = fromDate ? fromDate.toISOString() : null;
   const nowISO = now.toISOString();
 
-  const { count: newCount } = await supabase
-  .from("franchises")
-  .select("*", { count: "exact", head: true })
-  .gte("created_at", fromISO)
-  .eq("status", "New");
-
-const { count: renewCount } = await supabase
-  .from("franchises")
-  .select("*", { count: "exact", head: true })
-  .gte("created_at", fromISO)
-  .eq("status", "Renew");
-
-  const { count: cancelCount } = await supabase
-    .from("franchise_cancellations")
-    .select("*", { count: "exact", head: true })
-    .gte("cancelled_at", fromISO);
-
-  const { count: expiredCount } = await supabase
+  // ================= NEW =================
+  let newQuery = supabase
     .from("franchises")
     .select("*", { count: "exact", head: true })
-    .gte("expires_at", fromISO) // within selected range
-    .lt("expires_at", nowISO); // already expired
+    .eq("status", "New");
+
+  if (fromISO) {
+    newQuery = newQuery.gte("created_at", fromISO);
+  }
+
+  const { count: newCount } = await newQuery;
+
+  // ================= RENEW =================
+  let renewQuery = supabase
+    .from("franchises")
+    .select("*", { count: "exact", head: true })
+    .eq("status", "Renew");
+
+  if (fromISO) {
+    renewQuery = renewQuery.gte("created_at", fromISO);
+  }
+
+  const { count: renewCount } = await renewQuery;
+
+  // ================= CANCEL =================
+  let cancelQuery = supabase
+    .from("franchise_cancellations")
+    .select("*", { count: "exact", head: true });
+
+  if (fromISO) {
+    cancelQuery = cancelQuery.gte("cancelled_at", fromISO);
+  }
+
+  const { count: cancelCount } = await cancelQuery;
+
+  // ================= EXPIRED =================
+  let expiredQuery = supabase
+    .from("franchises")
+    .select("*", { count: "exact", head: true })
+    .lt("expires_at", nowISO);
+
+  if (fromISO) {
+    expiredQuery = expiredQuery.gte("expires_at", fromISO);
+  }
+
+  const { count: expiredCount } = await expiredQuery;
+
+  // ================= TOTAL =================
+  let totalQuery = supabase
+    .from("franchises")
+    .select("*", { count: "exact", head: true });
+
+  if (fromISO) {
+    totalQuery = totalQuery.gte("created_at", fromISO);
+  }
+
+  const { count: totalCount } = await totalQuery;
 
   return {
-    new: newCount || 0,
-    renew: renewCount || 0,
-    cancel: cancelCount || 0,
-    expired: expiredCount || 0,
+    new: newCount ?? 0,
+    renew: renewCount ?? 0,
+    cancel: cancelCount ?? 0,
+    expired: expiredCount ?? 0,
+    total: totalCount ?? 0,
   };
 }
 
-export type FranchiseWithDriver =
-  Database["public"]["Tables"]["franchises"]["Row"] & {
-    driver: Database["public"]["Tables"]["drivers"]["Row"] | null;
-  };
-
-export const deleteDriver = async (id: string) => {
-  const { data, error } = await supabase.from("drivers").delete().eq("id", id);
+// ================= DELETE DRIVER =================
+export async function deleteDriver(id: string) {
+  const { data, error } = await supabase
+    .from("drivers")
+    .delete()
+    .eq("id", id);
 
   if (error) {
     console.error("DELETE ERROR:", error);
@@ -259,4 +299,4 @@ export const deleteDriver = async (id: string) => {
   }
 
   return data;
-};
+}

@@ -15,7 +15,7 @@ type SaveFranchiseParams = {
   data?: FranchiseWithExpiry | null;
   form: {
     franchise_no: string;
-    toda: string;
+    toda_id: string;
     status: string;
     driver_id: string;
     vehicle_ids: string[];
@@ -34,7 +34,7 @@ export async function saveFranchise({ data, form }: SaveFranchiseParams) {
 
     const insertData: any = {
       franchise_no: form.franchise_no.trim(),
-      toda: form.toda.trim() || null,
+      toda: form.toda_id.trim() || null,
       status: form.status,
       driver_id: form.driver_id,
       unit_no: form.unit_no ?? "Unit 1",
@@ -75,7 +75,7 @@ export async function saveFranchise({ data, form }: SaveFranchiseParams) {
 
   const updateData: any = {
     franchise_no: form.franchise_no.trim(),
-    toda: form.toda.trim() || null,
+    toda: form.toda_id.trim() || null,
     status: form.status,
     driver_id: form.driver_id,
     unit_no: form.unit_no ?? data.unit_no,

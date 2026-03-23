@@ -21,39 +21,77 @@ export default function Archives() {
     setArchives(data || []);
   }
 
-  // ✅ RESTORE (CORRECT RELATIONAL FIX)
   const handleRestore = async (item: any) => {
     if (loadingId) return;
 
     setLoadingId(item.id);
 
     try {
-      // 🔥 1. RE-LINK VEHICLE TO FRANCHISE
-      const { error: linkError } = await supabase
-        .from("franchise_vehicles")
-        .insert([
-          {
-            franchise_id: item.original_franchise_id,
-            vehicle_id: item.vehicle_id,
-          },
-        ]);
+      let franchiseId = item.original_franchise_id;
 
-      if (linkError) throw linkError;
-
-      // 🔥 2. UPDATE UNIT COUNT
-      const { data: franchise } = await supabase
+      // 🔥 1. CHECK IF FRANCHISE STILL EXISTS
+      const { data: existingFranchise } = await supabase
         .from("franchises")
-        .select("unit_count")
+        .select("id, unit_count")
         .eq("id", item.original_franchise_id)
-        .single();
+        .maybeSingle();
 
-      if (franchise) {
-        await supabase
+      // 👉 CASE 1: FRANCHISE EXISTS → reuse
+      if (existingFranchise) {
+        franchiseId = existingFranchise.id;
+
+        // 🔥 LINK VEHICLE
+        const { error: linkError } = await supabase
+          .from("franchise_vehicles")
+          .insert({
+            franchise_id: franchiseId,
+            vehicle_id: item.vehicle_id,
+          });
+
+        if (linkError) throw linkError;
+
+        // 🔥 UPDATE UNIT COUNT
+        const { error: updateError } = await supabase
           .from("franchises")
           .update({
-            unit_count: (franchise.unit_count || 0) + 1,
+            unit_count: (existingFranchise.unit_count || 0) + 1,
+            unit_no: `Unit ${(existingFranchise.unit_count || 0) + 1}`,
           })
-          .eq("id", item.original_franchise_id);
+          .eq("id", franchiseId);
+
+        if (updateError) throw updateError;
+      }
+
+      // 👉 CASE 2: FRANCHISE WAS DELETED → CREATE NEW
+      else {
+        const { data: newFranchise, error: createError } = await supabase
+          .from("franchises")
+          .insert({
+            driver_id: item.driver_id,
+            franchise_no: item.franchise_no,
+            toda: item.toda,
+            status: item.status,
+            unit_no: "Unit 1",
+            unit_count: 1,
+            created_at: item.created_at,
+            expires_at: item.expires_at,
+          })
+          .select()
+          .single();
+
+        if (createError) throw createError;
+
+        franchiseId = newFranchise.id;
+
+        // 🔥 LINK VEHICLE TO NEW FRANCHISE
+        const { error: linkError } = await supabase
+          .from("franchise_vehicles")
+          .insert({
+            franchise_id: franchiseId,
+            vehicle_id: item.vehicle_id,
+          });
+
+        if (linkError) throw linkError;
       }
 
       // 🔥 3. REMOVE FROM ARCHIVE
@@ -107,16 +145,27 @@ export default function Archives() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">
-        Archived Franchises
-      </h1>
+      {/* HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b border-gray-200">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800 tracking-tight">
+            Cancelled Franchises
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            View, restore, or permanently remove cancelled franchise records
+          </p>
+        </div>
+      </div>
 
-      <ArchivesTable
-        archives={archives}
-        onDelete={handleDelete}
-        onRestore={handleRestore}
-        loadingId={loadingId}
-      />
+      {/* TABLE WRAPPER */}
+      <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+        <ArchivesTable
+          archives={archives}
+          onDelete={handleDelete}
+          onRestore={handleRestore}
+          loadingId={loadingId}
+        />
+      </div>
     </div>
   );
 }
