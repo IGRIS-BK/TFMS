@@ -45,9 +45,7 @@ export default function EditTodaModal({ todaId, onClose, onSuccess }: Props) {
     }
 
     // 2️⃣ Get all drivers
-    const { data: driverData } = await supabase
-      .from("drivers")
-      .select(`
+    const { data: driverData } = await supabase.from("drivers").select(`
         id,
         first_name,
         last_name,
@@ -75,9 +73,7 @@ export default function EditTodaModal({ todaId, onClose, onSuccess }: Props) {
 
   const toggleDriver = (id: string) => {
     setSelectedDrivers((prev) =>
-      prev.includes(id)
-        ? prev.filter((d) => d !== id)
-        : [...prev, id]
+      prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id],
     );
   };
 
@@ -102,10 +98,7 @@ export default function EditTodaModal({ todaId, onClose, onSuccess }: Props) {
     }
 
     // 2️⃣ Delete old members
-    await supabase
-      .from("toda_members")
-      .delete()
-      .eq("toda_id", todaId);
+    await supabase.from("toda_members").delete().eq("toda_id", todaId);
 
     // 3️⃣ Insert new members
     if (selectedDrivers.length > 0) {
@@ -123,70 +116,131 @@ export default function EditTodaModal({ todaId, onClose, onSuccess }: Props) {
   };
 
   return (
-    <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl border">
-      
+    <div className="bg-white rounded-2xl w-full max-w-md shadow-xl border border-red-500/20 overflow-hidden">
       {/* HEADER */}
-      <div className="px-6 py-4 border-b">
-        <h2 className="text-xl font-bold">Edit TODA</h2>
+      <div className="px-5 py-3 border-b bg-gradient-to-r from-red-600 to-red-500 text-white">
+        <h2 className="text-base font-bold tracking-wide">Edit TODA</h2>
+        <p className="text-[10px] text-red-100">
+          Update TODA information and assigned drivers
+        </p>
       </div>
 
       {/* BODY */}
-      <div className="p-6 space-y-4">
+      <div className="p-5 space-y-4">
+        {/* TODA NAME */}
+        <div>
+          <label className="text-[10px] font-semibold text-gray-600 uppercase tracking-wide">
+            TODA Name
+          </label>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full mt-1 border border-gray-300 bg-white rounded-lg px-2.5 py-1.5 text-xs
+                     focus:ring-2 focus:ring-red-500 focus:border-red-500
+                     outline-none transition"
+            placeholder="Enter TODA name"
+          />
+        </div>
 
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="w-full border p-2 rounded"
-          placeholder="TODA Name"
-        />
+        {/* PRESIDENT */}
+        <div>
+          <label className="text-[10px] font-semibold text-gray-600 uppercase tracking-wide">
+            President Name
+          </label>
+          <input
+            value={president}
+            onChange={(e) => setPresident(e.target.value)}
+            className="w-full mt-1 border border-gray-300 bg-white rounded-lg px-2.5 py-1.5 text-xs
+                     focus:ring-2 focus:ring-red-500 focus:border-red-500
+                     outline-none transition"
+            placeholder="Enter president name"
+          />
+        </div>
 
-        <input
-          value={president}
-          onChange={(e) => setPresident(e.target.value)}
-          className="w-full border p-2 rounded"
-          placeholder="President Name"
-        />
+        {/* ROUTE */}
+        <div>
+          <label className="text-[10px] font-semibold text-gray-600 uppercase tracking-wide">
+            Route
+          </label>
+          <input
+            value={route}
+            onChange={(e) => setRoute(e.target.value)}
+            className="w-full mt-1 border border-gray-300 bg-white rounded-lg px-2.5 py-1.5 text-xs
+                     focus:ring-2 focus:ring-red-500 focus:border-red-500
+                     outline-none transition"
+            placeholder="e.g. Bahi–Dili"
+          />
+        </div>
 
-        <input
-          value={route}
-          onChange={(e) => setRoute(e.target.value)}
-          className="w-full border p-2 rounded"
-          placeholder="Route"
-        />
-
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="w-full border p-2 rounded"
-          placeholder="Description"
-        />
+        {/* DESCRIPTION */}
+        <div>
+          <label className="text-[10px] font-semibold text-gray-600 uppercase tracking-wide">
+            Description
+          </label>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="w-full mt-1 border border-gray-300 bg-white rounded-lg px-2.5 py-1.5 text-xs
+                     focus:ring-2 focus:ring-red-500 focus:border-red-500
+                     outline-none transition resize-none shadow-sm"
+            placeholder="Notes..."
+          />
+        </div>
 
         {/* DRIVER SELECT */}
-        <div className="border rounded p-2 max-h-40 overflow-y-auto">
-          <p className="text-sm font-semibold mb-2">Drivers</p>
+        <div>
+          <label className="text-[10px] font-semibold text-gray-600 uppercase tracking-wide">
+            Drivers
+          </label>
 
-          {drivers.map((d) => (
-            <label key={d.id} className="flex gap-2 text-sm mb-1">
-              <input
-                type="checkbox"
-                checked={selectedDrivers.includes(d.id)}
-                onChange={() => toggleDriver(d.id)}
-              />
-              {d.first_name} {d.last_name} ({d.franchise_no})
-            </label>
-          ))}
+          <div className="mt-2 border rounded-lg p-2.5 max-h-36 overflow-y-auto bg-gray-50 space-y-1">
+            {drivers.length === 0 ? (
+              <p className="text-xs text-gray-400 text-center py-2">
+                No drivers found
+              </p>
+            ) : (
+              drivers.map((d) => (
+                <label
+                  key={d.id}
+                  className="flex items-center justify-between text-xs py-1.5 px-2 rounded
+                           cursor-pointer hover:bg-white transition"
+                >
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selectedDrivers.includes(d.id)}
+                      onChange={() => toggleDriver(d.id)}
+                      className="accent-red-600 scale-90"
+                    />
+                    <span className="text-gray-700">
+                      {d.first_name} {d.last_name}
+                    </span>
+                  </div>
+
+                  <span className="text-gray-400 text-[10px]">
+                    {d.franchise_no ? `(${d.franchise_no})` : ""}
+                  </span>
+                </label>
+              ))
+            )}
+          </div>
         </div>
       </div>
 
       {/* FOOTER */}
-      <div className="flex justify-end gap-2 p-4 border-t">
-        <button onClick={onClose} className="border px-4 py-2 rounded">
+      <div className="flex justify-end gap-2 px-5 py-3 border-t bg-gray-50">
+        <button
+          onClick={onClose}
+          className="px-3 py-1.5 rounded-md border border-gray-300 bg-white text-gray-600 text-xs font-medium
+                   hover:bg-gray-50 hover:border-gray-400 transition shadow-sm"
+        >
           Cancel
         </button>
 
         <button
           onClick={handleUpdate}
-          className="bg-red-600 text-white px-4 py-2 rounded"
+          className="px-4 py-1.5 rounded-md bg-red-600 text-white text-xs font-semibold
+                   hover:bg-red-700 transition shadow-md"
         >
           {loading ? "Updating..." : "Update"}
         </button>

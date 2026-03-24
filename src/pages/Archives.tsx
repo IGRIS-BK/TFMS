@@ -64,12 +64,23 @@ export default function Archives() {
 
       // 👉 CASE 2: FRANCHISE WAS DELETED → CREATE NEW
       else {
+        // 🔥 1. GET TODA ID FROM NAME
+        const { data: todaData, error: todaError } = await supabase
+          .from("todas")
+          .select("id")
+          .eq("name", item.toda)
+          .single();
+
+        if (todaError) throw todaError;
+        if (!todaData) throw new Error("TODA not found");
+
+        // 🔥 2. CREATE FRANCHISE WITH UUID
         const { data: newFranchise, error: createError } = await supabase
           .from("franchises")
           .insert({
             driver_id: item.driver_id,
             franchise_no: item.franchise_no,
-            toda: item.toda,
+            toda: todaData.id, // ✅ FIXED
             status: item.status,
             unit_no: "Unit 1",
             unit_count: 1,
@@ -83,7 +94,7 @@ export default function Archives() {
 
         franchiseId = newFranchise.id;
 
-        // 🔥 LINK VEHICLE TO NEW FRANCHISE
+        // 🔥 3. LINK VEHICLE
         const { error: linkError } = await supabase
           .from("franchise_vehicles")
           .insert({

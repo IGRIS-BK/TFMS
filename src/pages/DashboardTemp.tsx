@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { Users, FileText, Activity } from "lucide-react";
 import ActivitySummary from "@/components/dashboard/ActivitySummary";
 
-import DashboardChart from "@/components/dashboard/DashboardChart";
+import WeeklySummary from "@/components/dashboard/WeeklySummary";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // Types
@@ -19,11 +19,17 @@ type Franchise = {
 export default function Dashboard() {
   const navigate = useNavigate();
 
-  const [timeRange, setTimeRange] = useState("day"); // 🔥 fixed default
+  const [cancellations, setCancellations] = useState<any[]>([]);
   const [recentFranchises, setRecentFranchises] = useState<Franchise[]>([]);
 
   const [totalDrivers, setTotalDrivers] = useState<number>(0);
   const [totalFranchises, setTotalFranchises] = useState<number>(0);
+
+  const [filterMode, setFilterMode] = useState<"year" | "month" | "week">(
+    "year",
+  );
+  const [selectedMonth, setSelectedMonth] = useState<number | "">("");
+  const [selectedWeek, setSelectedWeek] = useState<number | "">("");
 
   useEffect(() => {
     checkUser();
@@ -63,18 +69,18 @@ export default function Dashboard() {
       .from("franchises")
       .select(
         `
+      id,
+      unit_no,
+      status,
+      created_at,
+      expires_at,
+      driver:drivers!franchises_driver_id_fkey (
         id,
-        unit_no,
-        status,
-        created_at,
-        expires_at,
-        driver:drivers!franchises_driver_id_fkey (
-          id,
-          last_name,
-          first_name,
-          middle_initial
-        )
-      `,
+        last_name,
+        first_name,
+        middle_initial
+      )
+    `,
       )
       .order("created_at", { ascending: false });
 
@@ -93,10 +99,59 @@ export default function Dashboard() {
       .from("drivers")
       .select("*", { count: "exact", head: true });
 
+    // 🔥 ADD THIS
+    const { data: cancellationData } = await supabase
+      .from("franchise_cancellations")
+      .select("*");
+
     setRecentFranchises(formattedFranchises);
     setTotalDrivers(driverCount || 0);
     setTotalFranchises(franchiseCount || 0);
+
+    // 🔥 ADD THIS
+    setCancellations(cancellationData || []);
   }
+
+  function getWeekOfMonth(date: Date) {
+    const firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
+    return Math.ceil((date.getDate() + firstDay.getDay()) / 7);
+  }
+
+  // 🔵 FILTER FRANCHISES
+  const filteredFranchises = recentFranchises.filter((f) => {
+    const date = new Date(f.created_at);
+
+    if (filterMode === "year") return true;
+
+    if (selectedMonth !== "" && date.getMonth() !== selectedMonth) {
+      return false;
+    }
+
+    if (filterMode === "week" && selectedWeek !== "") {
+      const week = getWeekOfMonth(date);
+      if (week !== selectedWeek) return false;
+    }
+
+    return true;
+  });
+
+  // 🔴 FILTER CANCELLATIONS
+  const filteredCancellations = cancellations.filter((c) => {
+    const date = new Date(c.cancelled_at);
+
+    if (filterMode === "year") return true;
+
+    if (selectedMonth !== "" && date.getMonth() !== selectedMonth) {
+      return false;
+    }
+
+    if (filterMode === "week" && selectedWeek !== "") {
+      const week = getWeekOfMonth(date);
+      if (week !== selectedWeek) return false;
+    }
+
+    return true;
+  });
 
   return (
     <main className="w-full min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
@@ -154,39 +209,122 @@ export default function Dashboard() {
 
         {/* MAIN GRID */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* 📊 LEFT - CHART */}
+          {/* 📊 LEFT - WEEKLY SUMMARY */}
           <Card className="lg:col-span-8 shadow-lg rounded-xl border bg-white">
             <CardHeader className="flex flex-row items-start justify-between bg-gray-50 px-6 py-4 border-b">
-              {/* LEFT SIDE */}
               <div className="flex flex-col">
                 <CardTitle className="text-sm font-bold text-gray-800">
-                  Franchise Activity
+                  Weekly Franchise Activity
                 </CardTitle>
                 <p className="text-xs text-gray-500 mt-1">
-                  Trends of New, Renew, and Expired franchises
+                  Summary of New, Renew, and Cancelled operators (Monday–Friday)
                 </p>
               </div>
-
-              {/* RIGHT SIDE */}
-              <select
-                className="text-xs bg-white text-gray-700 border border-gray-300 rounded-lg px-3 py-1.5 shadow-sm
-             hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500
-             transition-all cursor-pointer"
-                value={timeRange}
-                onChange={(e) => setTimeRange(e.target.value)}
-              >
-                <option value="all">All</option>
-                <option value="day">Day</option>
-                <option value="week">Week</option>
-                <option value="month">Month</option>
-                <option value="year">Year</option>
-              </select>
             </CardHeader>
 
             <CardContent className="p-4">
-              <DashboardChart
-                franchises={recentFranchises}
-                timeRange={timeRange}
+              {/* 🔥 FILTER */}
+              <div className="flex flex-wrap items-center gap-3 mb-4">
+                {/* MODE (SEGMENTED BUTTONS) */}
+                <div className="flex rounded-lg border-2 border-red-500 overflow-hidden shadow-sm">
+                  {["year", "month", "week"].map((mode) => (
+                    <button
+                      key={mode}
+                      onClick={() => {
+                        setFilterMode(mode as any);
+                        setSelectedMonth("");
+                        setSelectedWeek("");
+                      }}
+                      className={`px-3 py-1.5 text-xs font-semibold transition
+            ${
+              filterMode === mode
+                ? "bg-red-600 text-white"
+                : "bg-white text-red-600 hover:bg-red-50"
+            }`}
+                    >
+                      {mode === "year" && "Year"}
+                      {mode === "month" && "Month"}
+                      {mode === "week" && "Week"}
+                    </button>
+                  ))}
+                </div>
+
+                {/* MONTH */}
+                {(filterMode === "month" || filterMode === "week") && (
+                  <div className="relative">
+                    <select
+                      value={selectedMonth}
+                      onChange={(e) => {
+                        setSelectedMonth(Number(e.target.value));
+                        setSelectedWeek("");
+                      }}
+                      className="appearance-none bg-white border-2 border-gray-300 rounded-lg px-3 py-1.5 text-xs shadow-sm
+                     focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500
+                     hover:border-red-400 transition cursor-pointer"
+                    >
+                      <option value="">Select Month</option>
+                      {[
+                        "January",
+                        "February",
+                        "March",
+                        "April",
+                        "May",
+                        "June",
+                        "July",
+                        "August",
+                        "September",
+                        "October",
+                        "November",
+                        "December",
+                      ].map((m, i) => (
+                        <option key={i} value={i}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* WEEK */}
+                {filterMode === "week" && selectedMonth !== "" && (
+                  <div className="relative">
+                    <select
+                      value={selectedWeek}
+                      onChange={(e) => setSelectedWeek(Number(e.target.value))}
+                      className="appearance-none bg-white border-2 border-gray-300 rounded-lg px-3 py-1.5 text-xs shadow-sm
+                     focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500
+                     hover:border-red-400 transition cursor-pointer"
+                    >
+                      <option value="">Select Week</option>
+                      <option value="1">Week 1</option>
+                      <option value="2">Week 2</option>
+                      <option value="3">Week 3</option>
+                      <option value="4">Week 4</option>
+                    </select>
+                  </div>
+                )}
+
+                {/* OPTIONAL RESET BUTTON */}
+                {(selectedMonth !== "" ||
+                  selectedWeek !== "" ||
+                  filterMode !== "year") && (
+                  <button
+                    onClick={() => {
+                      setFilterMode("year");
+                      setSelectedMonth("");
+                      setSelectedWeek("");
+                    }}
+                    className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 transition"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {/* 🔥 SUMMARY */}
+              <WeeklySummary
+                franchises={filteredFranchises}
+                cancellations={filteredCancellations}
               />
             </CardContent>
           </Card>

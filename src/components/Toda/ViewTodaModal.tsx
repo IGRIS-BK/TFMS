@@ -69,80 +69,92 @@ export default function ViewTodaModal({ todaId, onClose }: Props) {
   };
 
   return (
-    <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border">
-      
-      {/* HEADER */}
-      <div className="px-6 py-4 border-b">
-        <h2 className="text-xl font-bold text-gray-800">
-          TODA Details
-        </h2>
-      </div>
+  <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-red-500/20 overflow-hidden">
+    
+    {/* HEADER */}
+    <div className="px-5 py-3 border-b bg-gradient-to-r from-red-600 to-red-500 text-white">
+      <h2 className="text-base font-bold tracking-wide">
+        TODA Details
+      </h2>
+      <p className="text-[10px] text-red-100">
+        View TODA information and assigned drivers
+      </p>
+    </div>
 
-      {/* BODY */}
-      {loading ? (
-        <p className="p-6 text-gray-500">Loading...</p>
-      ) : toda ? (
-        <div className="p-6 space-y-4">
-          
-          {/* TODA INFO */}
-          <div>
-            <h3 className="text-lg font-bold text-gray-800">
-              {toda.name}
-            </h3>
-            <p className="text-sm text-gray-600">
-              <strong>President:</strong>{" "}
+    {/* BODY */}
+    {loading ? (
+      <p className="p-5 text-xs text-gray-500">Loading...</p>
+    ) : toda ? (
+      <div className="p-5 space-y-4">
+        
+        {/* TODA INFO */}
+        <div className="border border-gray-200 rounded-xl p-3 bg-gray-50">
+          <h3 className="text-sm font-bold text-gray-800 mb-2">
+            {toda.name}
+          </h3>
+
+          <div className="space-y-1 text-xs text-gray-600">
+            <p>
+              <span className="font-semibold text-gray-700">President:</span>{" "}
               {toda.president_name || "-"}
             </p>
-            <p className="text-sm text-gray-600">
-              <strong>Route:</strong> {toda.route || "-"}
+
+            <p>
+              <span className="font-semibold text-gray-700">Route:</span>{" "}
+              {toda.route || "-"}
             </p>
-            <p className="text-sm text-gray-500 mt-1">
+
+            <p className="text-gray-500 mt-1">
               {toda.description || "No description"}
             </p>
           </div>
+        </div>
 
-          {/* DRIVERS */}
-          <div>
-            <h4 className="text-sm font-semibold text-gray-700 mb-2">
-              Drivers ({drivers.length})
-            </h4>
+        {/* DRIVERS */}
+        <div>
+          <h4 className="text-xs font-semibold text-gray-700 mb-2 uppercase tracking-wide">
+            Drivers ({drivers.length})
+          </h4>
 
-            <div className="border rounded-xl max-h-48 overflow-y-auto">
-              {drivers.length === 0 ? (
-                <p className="p-3 text-sm text-gray-400">
-                  No drivers assigned
-                </p>
-              ) : (
-                drivers.map((d) => (
-                  <div
-                    key={d.id}
-                    className="flex justify-between px-4 py-2 border-b text-sm"
-                  >
-                    <span>
-                      {d.first_name} {d.last_name}
-                    </span>
-                    <span className="text-gray-400">
-                      {d.franchise_no}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
+          <div className="border border-gray-200 rounded-xl max-h-40 overflow-y-auto bg-gray-50">
+            {drivers.length === 0 ? (
+              <p className="p-3 text-xs text-gray-400 text-center">
+                No drivers assigned
+              </p>
+            ) : (
+              drivers.map((d) => (
+                <div
+                  key={d.id}
+                  className="flex justify-between items-center px-3 py-2 text-xs
+                             border-b last:border-none hover:bg-white transition"
+                >
+                  <span className="text-gray-700">
+                    {d.first_name} {d.last_name}
+                  </span>
+
+                  <span className="text-gray-400 text-[10px]">
+                    {d.franchise_no || "-"}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
-      ) : (
-        <p className="p-6 text-red-500">TODA not found</p>
-      )}
-
-      {/* FOOTER */}
-      <div className="flex justify-end px-6 py-4 border-t">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 rounded-lg border hover:bg-gray-100"
-        >
-          Close
-        </button>
       </div>
+    ) : (
+      <p className="p-5 text-xs text-red-500">TODA not found</p>
+    )}
+
+    {/* FOOTER */}
+    <div className="flex justify-end px-5 py-3 border-t bg-gray-50">
+      <button
+        onClick={onClose}
+        className="px-3 py-1.5 rounded-md border border-gray-300 bg-white text-gray-600 text-xs font-medium
+                   hover:bg-gray-50 hover:border-gray-400 transition shadow-sm"
+      >
+        Close
+      </button>
     </div>
-  );
+  </div>
+);
 }
