@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { toast } from "sonner";
-import { Input } from "./ui/input";
-import { Button } from "./ui/button";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
 import {
   Command,
   CommandEmpty,
@@ -10,13 +10,13 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "./ui/command";
+} from "../ui/command";
 import type { Tables } from "@/lib/database.types";
-import type { FranchiseWithExpiry } from "../types/franchise";
+import type { FranchiseWithExpiry } from "../../types/franchise";
 import {
   fetchDriverVehicles,
   saveFranchise,
-} from "../services/franchiseService";
+} from "../../services/franchiseService";
 import { supabase } from "@/lib/supabase";
 
 type DriverDB = Tables<"drivers">;
@@ -430,7 +430,7 @@ export default function AddFranchiseModal({
           <button
             type="button"
             onClick={handleSave}
-            className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+            className="rounded-md bg-red-600 px-5 py-2 text-sm text-white hover:bg-red-700"
           >
             Save
           </button>

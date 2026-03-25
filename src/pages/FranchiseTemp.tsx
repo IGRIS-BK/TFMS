@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import FranchiseTable, {
   type FranchiseRow as TableFranchiseRow,
-} from "../components/FranchiseTable";
-import FranchiseFormModal from "../components/AddFranchisemodal";
+} from "../components/franchise/FranchiseTable";
+import FranchiseFormModal from "../components/franchise/AddFranchisemodal";
 import type { Tables } from "@/lib/database.types";
 import type { FranchiseWithExpiry } from "../types/franchise";
 import { Button } from "@/components/ui/button";

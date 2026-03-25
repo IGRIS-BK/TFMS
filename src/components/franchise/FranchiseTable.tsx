@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Modal from "@/components/ui/Modal";
 import TablePagination from "@/components/ui/TablePagination";
-import { generateFranchiseExcel } from "../components/item/generateFranchiseExcel";
-import type { Franchise } from "../types/franchise";
+import { generateFranchiseExcel } from "../item/generateFranchiseExcel";
+import type { Franchise } from "../../types/franchise";
 import FranchiseCancelation from "@/components/cancelation/franchiseCancelation";
 
 export type FranchiseRow = {

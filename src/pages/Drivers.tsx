@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Search, Plus } from "lucide-react";
 import DriversTable from "../components/drivers/DriversTable";
-import AddDriverModal from "../components/AddDriverModal";
+import AddDriverModal from "../components/drivers/AddDriverModal";
 import { useQuery } from "@tanstack/react-query";
 import { drivers as driverslist } from "@/lib/statement";
 import Modal from "@/components/ui/Modal";

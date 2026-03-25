@@ -6,6 +6,7 @@ import { toast } from "sonner";
 export default function Archives() {
   const [archives, setArchives] = useState<any[]>([]);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   async function loadArchives() {
     const { data, error } = await supabase
@@ -29,18 +30,15 @@ export default function Archives() {
     try {
       let franchiseId = item.original_franchise_id;
 
-      // 🔥 1. CHECK IF FRANCHISE STILL EXISTS
       const { data: existingFranchise } = await supabase
         .from("franchises")
         .select("id, unit_count")
         .eq("id", item.original_franchise_id)
         .maybeSingle();
 
-      // 👉 CASE 1: FRANCHISE EXISTS → reuse
       if (existingFranchise) {
         franchiseId = existingFranchise.id;
 
-        // 🔥 LINK VEHICLE
         const { error: linkError } = await supabase
           .from("franchise_vehicles")
           .insert({
@@ -50,7 +48,6 @@ export default function Archives() {
 
         if (linkError) throw linkError;
 
-        // 🔥 UPDATE UNIT COUNT
         const { error: updateError } = await supabase
           .from("franchises")
           .update({
@@ -60,11 +57,7 @@ export default function Archives() {
           .eq("id", franchiseId);
 
         if (updateError) throw updateError;
-      }
-
-      // 👉 CASE 2: FRANCHISE WAS DELETED → CREATE NEW
-      else {
-        // 🔥 1. GET TODA ID FROM NAME
+      } else {
         const { data: todaData, error: todaError } = await supabase
           .from("todas")
           .select("id")
@@ -74,13 +67,12 @@ export default function Archives() {
         if (todaError) throw todaError;
         if (!todaData) throw new Error("TODA not found");
 
-        // 🔥 2. CREATE FRANCHISE WITH UUID
         const { data: newFranchise, error: createError } = await supabase
           .from("franchises")
           .insert({
             driver_id: item.driver_id,
             franchise_no: item.franchise_no,
-            toda: todaData.id, // ✅ FIXED
+            toda: todaData.id,
             status: item.status,
             unit_no: "Unit 1",
             unit_count: 1,
@@ -94,7 +86,6 @@ export default function Archives() {
 
         franchiseId = newFranchise.id;
 
-        // 🔥 3. LINK VEHICLE
         const { error: linkError } = await supabase
           .from("franchise_vehicles")
           .insert({
@@ -105,7 +96,6 @@ export default function Archives() {
         if (linkError) throw linkError;
       }
 
-      // 🔥 3. REMOVE FROM ARCHIVE
       const { error: deleteError } = await supabase
         .from("franchise_cancellations")
         .delete()
@@ -113,7 +103,6 @@ export default function Archives() {
 
       if (deleteError) throw deleteError;
 
-      // ✅ UPDATE UI
       setArchives((prev) => prev.filter((a) => a.id !== item.id));
 
       toast.success("Vehicle restored successfully ✅");
@@ -125,7 +114,6 @@ export default function Archives() {
     }
   };
 
-  // ❌ DELETE PERMANENT
   const handleDelete = async (id: string) => {
     if (loadingId) return;
 
@@ -154,6 +142,19 @@ export default function Archives() {
     loadArchives();
   }, []);
 
+  // ✅ FIXED SEARCH (correct data source)
+  const filteredArchives = archives.filter((item) => {
+    const text = `
+      ${item.franchise_no ?? ""}
+      ${item.driver_name ?? ""}
+      ${item.toda ?? ""}
+      ${item.plate_no ?? ""}
+      ${item.motor_no ?? ""}
+    `.toLowerCase();
+
+    return text.includes(search.toLowerCase());
+  });
+
   return (
     <div className="p-6">
       {/* HEADER */}
@@ -168,10 +169,21 @@ export default function Archives() {
         </div>
       </div>
 
-      {/* TABLE WRAPPER */}
+      <div className="flex justify-start mb-3">
+  <input
+    type="text"
+    placeholder="Search..."
+    value={search}
+    onChange={(e) => setSearch(e.target.value)}
+    className="w-56 h-8 rounded-md border border-gray-300 px-2 text-xs
+    focus:outline-none focus:ring-1 focus:ring-red-500"
+  />
+</div>
+
+      {/* TABLE */}
       <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
         <ArchivesTable
-          archives={archives}
+          archives={filteredArchives} // ✅ use filtered data
           onDelete={handleDelete}
           onRestore={handleRestore}
           loadingId={loadingId}

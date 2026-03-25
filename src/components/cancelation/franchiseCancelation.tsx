@@ -111,6 +111,7 @@ export default function FranchiseCancelation({
         }))
       );
 
+
     if (insertError) throw insertError;
 
     // 🔥 2. REMOVE VEHICLE FROM FRANCHISE
