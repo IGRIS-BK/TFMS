@@ -24,6 +24,7 @@ export default function Dashboard() {
 
   const [totalDrivers, setTotalDrivers] = useState<number>(0);
   const [totalFranchises, setTotalFranchises] = useState<number>(0);
+  const [todaCount, setTodaCount] = useState(0);
 
   const [filterMode, setFilterMode] = useState<"year" | "month" | "week">(
     "year",
@@ -94,6 +95,12 @@ export default function Dashboard() {
         },
       ],
     }));
+
+    const { count } = await supabase
+      .from("todas")
+      .select("*", { count: "exact", head: true });
+
+    setTodaCount(count || 0);
 
     const { count: driverCount } = await supabase
       .from("drivers")
@@ -196,13 +203,18 @@ export default function Dashboard() {
           <Card className="shadow-lg rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs uppercase">System Status</p>
-                <div className="flex items-center gap-2 font-bold">
-                  <span className="h-2 w-2 bg-green-300 rounded-full"></span>
-                  Online
-                </div>
+                <p className="text-xs uppercase tracking-wide opacity-80">
+                  Total TODA
+                </p>
+
+                <div className="text-2xl font-bold">{todaCount}</div>
+
+                <p className="text-xs opacity-70 mt-1">
+                  Registered Associations
+                </p>
               </div>
-              <Activity />
+
+              <Activity className="opacity-80" />
             </CardContent>
           </Card>
         </div>
