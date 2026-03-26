@@ -133,7 +133,19 @@ export default function AddFranchiseModal({
         return;
       }
 
-      await saveFranchise({ data, form });
+      // 🔥 Optional TODA validation (only if selected)
+      if (form.toda_id && typeof form.toda_id !== "string") {
+        toast.error("Invalid TODA selection");
+        return;
+      }
+
+      // 🔥 Clean payload before sending
+      const cleanForm = {
+        ...form,
+        toda_id: form.toda_id || null, // ensures null if empty
+      };
+
+      await saveFranchise({ data, form: cleanForm });
 
       toast.success(
         data
@@ -388,7 +400,6 @@ export default function AddFranchiseModal({
                 value={form.toda_id}
                 onChange={handleChange}
                 className={inputClass}
-                required
               >
                 <option value="">Select TODA</option>
                 {todas.map((t) => (

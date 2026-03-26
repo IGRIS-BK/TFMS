@@ -152,7 +152,6 @@ export default function FranchiseCancelation({
       if (updateError) throw updateError;
     }
 
-    alert("Selected vehicle(s) cancelled ✅");
 
     setOpen(false);
     setSelectedVehicles([]);

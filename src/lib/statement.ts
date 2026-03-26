@@ -80,7 +80,7 @@ export async function getFranchises() {
       unit_no,
       status,
       unit_count,
-      toda:todas (
+      toda:todas!franchises_toda_id_fkey (
   id,
   name
 ),

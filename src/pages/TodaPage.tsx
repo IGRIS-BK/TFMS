@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { MapPin } from "lucide-react";
+
 import AddTodaModal from "@/components/Toda/AddTodaModal";
 import ViewTodaModal from "@/components/Toda/ViewTodaModal";
 import EditTodaModal from "@/components/Toda/EditTodaModal";
-
+import EditFederationModal from "@/components/Toda/EditFederationModal";
 type Toda = {
   id: string;
   name: string;
@@ -13,30 +14,47 @@ type Toda = {
   description: string | null;
 };
 
+type Federation = {
+  id: string;
+  name: string;
+  president_name: string | null;
+  todas: Toda[];
+};
+
 export default function TodaPage() {
-  const [todas, setTodas] = useState<Toda[]>([]);
+  const [federations, setFederations] = useState<Federation[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [editFederationId, setEditFederationId] = useState<string | null>(null);
 
   const [openModal, setOpenModal] = useState(false);
   const [viewTodaId, setViewTodaId] = useState<string | null>(null);
   const [editTodaId, setEditTodaId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchTodas();
+    fetchData();
   }, []);
 
-  const fetchTodas = async () => {
+  const fetchData = async () => {
     setLoading(true);
 
-    const { data, error } = await supabase
-      .from("todas")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("toda_federations").select(`
+        id,
+        name,
+        president_name,
+        todas (
+          id,
+          name,
+          president_name,
+          route,
+          description
+        )
+      `);
 
     if (error) {
-      console.error("Fetch TODAs error:", error);
+      console.error("Fetch error:", error);
     } else {
-      setTodas(data || []);
+      setFederations(data || []);
     }
 
     setLoading(false);
@@ -51,83 +69,117 @@ export default function TodaPage() {
             TODA Management
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Manage TODA groups, routes, and assigned drivers
+            Federation and TODA structure in Gasan
           </p>
         </div>
 
-        {/* RIGHT */}
-        <button
-          onClick={() => setOpenModal(true)}
-          className="flex items-center justify-center gap-2
-    bg-red-600 text-white px-5 py-2.5 rounded-xl
-    shadow-[0_6px_18px_rgba(220,38,38,0.25)]
-    hover:bg-red-700 hover:shadow-[0_8px_22px_rgba(220,38,38,0.35)]
-    active:scale-[0.98]
-    transition-all duration-200 font-medium"
-        >
-          <span className="text-lg leading-none">＋</span>
-          Add TODA
-        </button>
+        {/* RIGHT BUTTONS */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              if (federations.length > 0) {
+                setEditFederationId(federations[0].id);
+              }
+            }}
+            className="bg-white border border-red-600 text-red-600 px-4 py-2 rounded-lg text-sm hover:bg-red-50 transition"
+          >
+            Edit Federation
+          </button>
+
+          <button
+            onClick={() => setOpenModal(true)}
+            className="flex items-center gap-2 bg-red-600 text-white px-5 py-2.5 rounded-xl shadow-lg hover:bg-red-700 transition"
+          >
+            ＋ Add TODA
+          </button>
+        </div>
       </div>
 
+      {/* CONTENT */}
       {loading ? (
         <p className="text-gray-500">Loading...</p>
-      ) : todas.length === 0 ? (
-        <p className="text-gray-500">No TODA found</p>
+      ) : federations.length === 0 ? (
+        <p className="text-gray-500">No Federation found</p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {todas.map((toda) => (
+        <div className="space-y-5">
+          {federations.map((fed) => (
             <div
-              key={toda.id}
-              className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-all p-5 relative"
+              key={fed.id}
+              className="border rounded-2xl overflow-hidden shadow-sm bg-white"
             >
-              <div className="absolute top-4 right-4 bg-red-100 text-red-600 p-2 rounded-full">
-                <MapPin size={18} />
+              {/* 🔴 FEDERATION HEADER (STATIC) */}
+              <div className="px-5 py-4 bg-gradient-to-r from-red-600 to-red-500 text-white">
+                <h2 className="text-sm font-bold tracking-wide">{fed.name}</h2>
+                <p className="text-[10px] text-red-100">
+                  President: {fed.president_name || "-"}
+                </p>
               </div>
 
-              <h2 className="text-lg font-bold text-gray-800 mb-2">
-                {toda.name}
-              </h2>
+              {/* ✅ ALWAYS VISIBLE TODA */}
+              <div className="p-5 bg-gray-50">
+                {fed.todas?.length === 0 ? (
+                  <p className="text-gray-400 text-sm">
+                    No TODA under this federation
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {fed.todas.map((toda) => (
+                      <div
+                        key={toda.id}
+                        className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-all p-5 relative"
+                      >
+                        <div className="absolute top-4 right-4 bg-red-100 text-red-600 p-2 rounded-full">
+                          <MapPin size={18} />
+                        </div>
 
-              <p className="text-sm text-gray-600">
-                <strong>President:</strong> {toda.president_name || "-"}
-              </p>
+                        <h2 className="text-lg font-bold text-gray-800 mb-2">
+                          {toda.name}
+                        </h2>
 
-              <p className="text-sm text-gray-600 mt-1">
-                <strong>Route:</strong> {toda.route || "-"}
-              </p>
+                        <p className="text-sm text-gray-600">
+                          <strong>President:</strong>{" "}
+                          {toda.president_name || "-"}
+                        </p>
 
-              <p className="text-xs text-gray-400 mt-2 line-clamp-2">
-                {toda.description || "No description"}
-              </p>
+                        <p className="text-sm text-gray-600 mt-1">
+                          <strong>Route:</strong> {toda.route || "-"}
+                        </p>
 
-              <div className="mt-4 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setViewTodaId(toda.id)}
-                  className="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition text-sm cursor-pointer"
-                >
-                  View
-                </button>
+                        <p className="text-xs text-gray-400 mt-2 line-clamp-2">
+                          {toda.description || "No description"}
+                        </p>
 
-                <button
-                  type="button"
-                  onClick={() => setEditTodaId(toda.id)}
-                  className="flex-1 border border-gray-300 py-2 rounded-lg hover:bg-gray-100 transition text-sm cursor-pointer"
-                >
-                  Edit
-                </button>
+                        <div className="mt-4 flex gap-2">
+                          <button
+                            onClick={() => setViewTodaId(toda.id)}
+                            className="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 text-sm"
+                          >
+                            View
+                          </button>
+
+                          <button
+                            onClick={() => setEditTodaId(toda.id)}
+                            className="flex-1 border border-gray-300 py-2 rounded-lg hover:bg-gray-100 text-sm"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ))}
         </div>
       )}
 
+      {/* MODALS */}
       {openModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <AddTodaModal
             onClose={() => setOpenModal(false)}
-            onSuccess={fetchTodas}
+            onSuccess={fetchData}
           />
         </div>
       )}
@@ -146,7 +198,17 @@ export default function TodaPage() {
           <EditTodaModal
             todaId={editTodaId}
             onClose={() => setEditTodaId(null)}
-            onSuccess={fetchTodas}
+            onSuccess={fetchData}
+          />
+        </div>
+      )}
+
+      {editFederationId && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+          <EditFederationModal
+            federationId={editFederationId}
+            onClose={() => setEditFederationId(null)}
+            onSuccess={fetchData}
           />
         </div>
       )}
