@@ -11,6 +11,8 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 
+import { generateCancelationExcel } from "@/components/CancelationExcel/generateCancelationExcel";
+
 type ArchiveItem = {
   id: string;
   franchise_no: string;
@@ -77,6 +79,17 @@ export default function ArchivesTable({
                       className="bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100 hover:border-blue-300 transition rounded-md px-3"
                     >
                       {isLoading ? "Restoring..." : "Restore"}
+                    </Button>
+
+                    <Button
+                      size="sm"
+                      disabled={isLoading}
+                      onClick={() => generateCancelationExcel(a)}
+                      className="bg-green-50 text-green-700 border border-green-200 
+             hover:bg-green-100 hover:border-green-300 
+             transition rounded-md px-3"
+                    >
+                      Print
                     </Button>
 
                     {/* ❌ DELETE */}
