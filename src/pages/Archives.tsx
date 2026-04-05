@@ -30,11 +30,13 @@ export default function Archives() {
     try {
       let franchiseId = item.original_franchise_id;
 
-      const { data: existingFranchise } = await supabase
+      const { data: existingFranchise, error: existingError } = await supabase
         .from("franchises")
         .select("id, unit_count")
         .eq("id", item.original_franchise_id)
         .maybeSingle();
+
+      if (existingError) throw existingError;
 
       if (existingFranchise) {
         franchiseId = existingFranchise.id;
@@ -58,14 +60,19 @@ export default function Archives() {
 
         if (updateError) throw updateError;
       } else {
+        // ✅ FIXED HERE
         const { data: todaData, error: todaError } = await supabase
           .from("todas")
           .select("id")
-          .eq("name", item.toda)
-          .single();
+          .ilike("name", `%${item.toda?.trim()}%`)
+          .maybeSingle();
 
         if (todaError) throw todaError;
-        if (!todaData) throw new Error("TODA not found");
+
+        if (!todaData) {
+          console.log("Archive TODA:", item.toda);
+          throw new Error(`TODA "${item.toda}" not found`);
+        }
 
         const { data: newFranchise, error: createError } = await supabase
           .from("franchises")
@@ -107,8 +114,13 @@ export default function Archives() {
 
       toast.success("Vehicle restored successfully ✅");
     } catch (err) {
-      console.error(err);
-      toast.error("Failed to restore ❌");
+      console.error("Restore failed:", err);
+
+      if (err instanceof Error) {
+        toast.error(err.message);
+      } else {
+        toast.error("Failed to restore ❌");
+      }
     } finally {
       setLoadingId(null);
     }
@@ -170,15 +182,15 @@ export default function Archives() {
       </div>
 
       <div className="flex justify-start mb-3">
-  <input
-    type="text"
-    placeholder="Search..."
-    value={search}
-    onChange={(e) => setSearch(e.target.value)}
-    className="w-56 h-8 rounded-md border border-gray-300 px-2 text-xs
+        <input
+          type="text"
+          placeholder="Search..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-56 h-8 rounded-md border border-gray-300 px-2 text-xs
     focus:outline-none focus:ring-1 focus:ring-red-500"
-  />
-</div>
+        />
+      </div>
 
       {/* TABLE */}
       <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">

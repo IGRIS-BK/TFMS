@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { cancelFranchiseVehicles } from "@/lib/statement"; // ✅ IMPORT ADDED
 
 /* ================= TYPES ================= */
 type Vehicle = {
@@ -56,114 +56,35 @@ export default function FranchiseCancelation({
 
   /* ================= CANCEL FUNCTION ================= */
   const handleCancel = async () => {
-  if (selectedVehicles.length === 0) {
-    alert("Please select at least one vehicle");
-    return;
-  }
-
-  if (!franchise.driver_id) {
-    alert("Missing driver ID");
-    return;
-  }
-
-  setLoading(true);
-
-  try {
-    const driverName =
-      `${franchise.first_name ?? ""} ${franchise.middle_initial ?? ""} ${franchise.last_name ?? ""}`
-        .replace(/\s+/g, " ")
-        .trim();
-
-    // 🔥 PREVENT DUPLICATE CANCEL
-    const { data: existing } = await supabase
-      .from("franchise_cancellations")
-      .select("vehicle_id")
-      .in(
-        "vehicle_id",
-        selectedVehicles.map((v) => v.id)
-      );
-
-    if (existing && existing.length > 0) {
-      alert("Some selected vehicles are already cancelled");
-      setLoading(false);
+    if (selectedVehicles.length === 0) {
+      alert("Please select at least one vehicle");
       return;
     }
 
-    // ✅ 1. INSERT INTO ARCHIVE
-    const { error: insertError } = await supabase
-      .from("franchise_cancellations")
-      .insert(
-        selectedVehicles.map((v) => ({
-          original_franchise_id: franchise.id,
-          driver_id: franchise.driver_id,
-          driver_name: driverName,
-          franchise_no: franchise.franchise_no ?? "",
-          toda: franchise.toda ?? "",
-          vehicle_id: v.id,
-          plate_no: v.plate_no,
-          motor_no: v.motor_no,
-          unit_no: franchise.unit_no ?? "",
-          unit_count: 1,
-          status: franchise.status ?? "",
-          created_at: franchise.created_at ?? null,
-          expires_at: franchise.expires_at ?? null,
-          cancelled_at: new Date().toISOString(),
-        }))
-      );
+    setLoading(true);
 
+    try {
+      await cancelFranchiseVehicles({
+        franchise,
+        selectedVehicles,
+      });
 
-    if (insertError) throw insertError;
+      setOpen(false);
+      setSelectedVehicles([]);
 
-    // 🔥 2. REMOVE VEHICLE FROM FRANCHISE
-    for (const v of selectedVehicles) {
-      const { error } = await supabase
-        .from("franchise_vehicles")
-        .delete()
-        .eq("vehicle_id", v.id)
-        .eq("franchise_id", franchise.id);
+      if (onSuccess) await onSuccess();
+    } catch (err) {
+      console.error("Cancel failed:", err);
 
-      if (error) throw error;
+      if (err instanceof Error) {
+        alert(err.message);
+      } else {
+        alert("Failed to cancel");
+      }
+    } finally {
+      setLoading(false);
     }
-
-    // 🔥 3. APPLY BUSINESS LOGIC
-    const totalVehicles = franchise.vehicle?.length || 0;
-    const remainingUnits = totalVehicles - selectedVehicles.length;
-
-    // 👉 CASE 1: ONLY 1 VEHICLE → DELETE FRANCHISE
-    if (totalVehicles === 1 || remainingUnits <= 0) {
-      const { error: deleteError } = await supabase
-        .from("franchises")
-        .delete()
-        .eq("id", franchise.id);
-
-      if (deleteError) throw deleteError;
-    }
-
-    // 👉 CASE 2: MULTIPLE VEHICLES → UPDATE
-    else {
-      const { error: updateError } = await supabase
-        .from("franchises")
-        .update({
-          unit_count: remainingUnits,
-          unit_no: `Unit ${remainingUnits}`,
-        })
-        .eq("id", franchise.id);
-
-      if (updateError) throw updateError;
-    }
-
-
-    setOpen(false);
-    setSelectedVehicles([]);
-
-    if (onSuccess) await onSuccess();
-  } catch (err) {
-    console.error("Cancel failed:", err);
-    alert("Failed to cancel");
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   /* ================= UI ================= */
   return (

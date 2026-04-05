@@ -300,3 +300,179 @@ export async function deleteDriver(id: string) {
 
   return data;
 }
+
+type Vehicle = {
+  id: string;
+  plate_no?: string | null;
+  motor_no?: string | null;
+};
+
+type CancelParams = {
+  franchise: any;
+  selectedVehicles: Vehicle[];
+};
+
+export async function cancelFranchiseVehicles({
+  franchise,
+  selectedVehicles,
+}: CancelParams) {
+  if (selectedVehicles.length === 0) {
+    throw new Error("No vehicles selected");
+  }
+
+  if (!franchise.driver_id) {
+    throw new Error("Missing driver ID");
+  }
+
+  const driverName = `${franchise.first_name ?? ""} ${
+    franchise.middle_initial ?? ""
+  } ${franchise.last_name ?? ""}`
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // 🔥 PREVENT DUPLICATE CANCEL
+  const { data: existing, error: checkError } = await supabase
+    .from("franchise_cancellations")
+    .select("vehicle_id")
+    .in(
+      "vehicle_id",
+      selectedVehicles.map((v) => v.id)
+    );
+
+  if (checkError) throw checkError;
+
+  if (existing && existing.length > 0) {
+    throw new Error("Some selected vehicles are already cancelled");
+  }
+
+  // ✅ INSERT ARCHIVE
+  const { error: insertError } = await supabase
+    .from("franchise_cancellations")
+    .insert(
+      selectedVehicles.map((v) => ({
+        original_franchise_id: franchise.id,
+        driver_id: franchise.driver_id,
+        driver_name: driverName,
+        franchise_no: franchise.franchise_no ?? "",
+        toda: franchise.toda ?? "",
+        vehicle_id: v.id,
+        plate_no: v.plate_no,
+        motor_no: v.motor_no,
+        unit_no: franchise.unit_no ?? "",
+        unit_count: 1,
+        status: franchise.status ?? "",
+        created_at: franchise.created_at ?? null,
+        expires_at: franchise.expires_at ?? null,
+        cancelled_at: new Date().toISOString(),
+      }))
+    );
+
+  if (insertError) throw insertError;
+
+  // 🔥 REMOVE VEHICLES
+  for (const v of selectedVehicles) {
+    const { error } = await supabase
+      .from("franchise_vehicles")
+      .delete()
+      .eq("vehicle_id", v.id)
+      .eq("franchise_id", franchise.id);
+
+    if (error) throw error;
+  }
+
+  // 🔥 BUSINESS LOGIC
+  const totalVehicles = franchise.vehicle?.length || 0;
+  const remainingUnits = totalVehicles - selectedVehicles.length;
+
+  if (totalVehicles === 1 || remainingUnits <= 0) {
+    const { error } = await supabase
+      .from("franchises")
+      .delete()
+      .eq("id", franchise.id);
+
+    if (error) throw error;
+  } else {
+    const { error } = await supabase
+      .from("franchises")
+      .update({
+        unit_count: remainingUnits,
+        unit_no: `Unit ${remainingUnits}`,
+      })
+      .eq("id", franchise.id);
+
+    if (error) throw error;
+  }
+
+  return true;
+}
+
+export async function getTodaEditData(todaId: string) {
+  // 🔹 1. TODA INFO
+  const { data: toda, error: todaError } = await supabase
+    .from("todas")
+    .select("*")
+    .eq("id", todaId)
+    .single();
+
+  if (todaError) throw todaError;
+
+  // 🔹 2. DRIVERS + FRANCHISE + TODA MEMBERS
+  const { data: driverData, error: driverError } = await supabase
+    .from("drivers")
+    .select(`
+      id,
+      first_name,
+      last_name,
+
+      franchises (
+        id,
+        franchise_no,
+
+        toda_members (
+          toda_id,
+          todas (
+            id,
+            name
+          )
+        )
+      )
+    `);
+
+  if (driverError) throw driverError;
+
+  const drivers =
+    driverData?.map((d: any) => {
+      const franchise = d.franchises?.[0];
+
+      return {
+        id: d.id,
+        first_name: d.first_name,
+        last_name: d.last_name,
+        franchise_no: franchise?.franchise_no || "-",
+        franchise_id: franchise?.id,
+        assignedToda:
+          franchise?.toda_members?.[0]?.todas?.id || null,
+      };
+    }) || [];
+
+  // 🔹 3. FILTER DRIVERS
+  const filteredDrivers = drivers.filter(
+    (d: any) => !d.assignedToda || d.assignedToda === todaId
+  );
+
+  // 🔹 4. CURRENT MEMBERS
+  const { data: members, error: memberError } = await supabase
+    .from("toda_members")
+    .select("driver_id")
+    .eq("toda_id", todaId);
+
+  if (memberError) throw memberError;
+
+  const selectedDrivers = members?.map((m) => m.driver_id) || [];
+
+  return {
+    toda,
+    drivers: filteredDrivers,
+    selectedDrivers,
+  };
+}
