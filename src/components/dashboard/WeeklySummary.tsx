@@ -1,3 +1,4 @@
+import { Users, RefreshCcw, XCircle } from "lucide-react";
 
 type Franchise = {
   status: string;
@@ -19,7 +20,15 @@ export default function WeeklySummary({
 
   const getDay = (dateStr: string) => {
     const day = new Date(dateStr).getDay();
-    return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][day];
+    return [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ][day];
   };
 
   const summary = weekdays.map((day) => ({
@@ -51,31 +60,58 @@ export default function WeeklySummary({
   });
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
       {summary.map((item) => (
         <div
           key={item.day}
-          className="bg-white border-2 border-red-500 rounded-xl p-4 shadow-sm"
+          className="bg-white rounded-2xl shadow-md border p-4 hover:shadow-lg transition"
         >
-          <h3 className="text-sm font-bold text-red-600 mb-3">
-            {item.day}
-          </h3>
+          {/* HEADER */}
+          <div className="bg-gray-100 rounded-lg px-3 py-1 text-xs font-semibold text-gray-700 mb-3 text-center">
+            {item.day.toUpperCase()}
+          </div>
 
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span>New</span>
-              <span className="font-bold text-green-600">{item.new}</span>
+          {/* CONTENT */}
+          <div className="space-y-3 text-sm">
+            {/* NEW */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-green-600">
+                <Users size={14} />
+                <span>New</span>
+              </div>
+              <span className="font-bold text-green-600 text-lg">
+                {item.new}
+              </span>
             </div>
 
-            <div className="flex justify-between">
-              <span>Renew</span>
-              <span className="font-bold text-yellow-600">{item.renew}</span>
+            {/* RENEW */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-blue-600">
+                <RefreshCcw size={14} />
+                <span>Renew</span>
+              </div>
+              <span className="font-bold text-blue-600 text-lg">
+                {item.renew}
+              </span>
             </div>
 
-            <div className="flex justify-between">
-              <span>Cancelled</span>
-              <span className="font-bold text-red-600">{item.cancelled}</span>
+            {/* CANCELLED */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-red-600">
+                <XCircle size={14} />
+                <span>Cancelled</span>
+              </div>
+              <span className="font-bold text-red-600 text-lg">
+                {item.cancelled}
+              </span>
             </div>
+          </div>
+
+          {/* MINI BARS (RIGHT SIDE STYLE) */}
+          <div className="flex gap-1 mt-4 justify-end">
+            <div className="w-2 h-6 bg-green-500 rounded" />
+            <div className="w-2 h-6 bg-blue-500 rounded" />
+            <div className="w-2 h-6 bg-red-500 rounded" />
           </div>
         </div>
       ))}
