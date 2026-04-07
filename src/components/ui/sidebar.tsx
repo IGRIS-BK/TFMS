@@ -33,7 +33,7 @@ export default function Sidebar() {
   return (
     <aside
       className={`h-screen flex flex-col shrink-0 z-30 transition-all duration-300
-      bg-gradient-to-b from-red-700 to-red-600 text-white shadow-2xl
+      bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white shadow-2xl
       ${collapsed ? "w-20" : "w-64"}`}
     >
       {/* HEADER */}

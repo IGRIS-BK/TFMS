@@ -125,7 +125,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="relative flex w-1/2 items-center justify-center overflow-hidden bg-gradient-to-br from-red-600 to-red-500 px-12">
+        <div className="relative flex w-1/2 items-center justify-center overflow-hidden bg-gradient-to-br from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] px-12">
           {/* diagonal divider */}
           <div className="absolute -left-60 top-0 z-0 h-full w-65 -skew-x-[12deg] origin-top-left bg-gray-100" />
 
@@ -154,7 +154,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="rounded-md border-none bg-white focus-visible:ring-2 focus-visible:ring-red-300"
+                    className="rounded-md border-none bg-white focus-visible:ring-2 focus-visible:ring-[#d94a4a]"
                   />
                 </div>
 
@@ -171,13 +171,15 @@ export default function LoginPage() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="rounded-md border-none bg-white pr-10 focus-visible:ring-2 focus-visible:ring-red-300"
+                      className="rounded-md border-none bg-white pr-10 focus-visible:ring-2 focus-visible:ring-[#d94a4a]"
                     />
 
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 border-none bg-transparent p-0 text-red-200 hover:text-white focus:outline-none"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 
+  text-[#c0392b] hover:text-[#a93226] 
+  transition focus:outline-none"
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -189,7 +191,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={handleForgotPassword}
                     disabled={resetLoading}
-                    className="px-3 py-1.5 text-xs font-medium bg-white/20 text-white rounded-md hover:bg-white/30 transition disabled:opacity-60"
+                    className="px-3 py-1.5 text-xs font-medium bg-white/15 text-white hover:bg-white/25 transition disabled:opacity-60"
                   >
                     {resetLoading ? "Sending..." : "Forgot password?"}
                   </button>
@@ -211,7 +213,7 @@ export default function LoginPage() {
               <CardFooter>
                 <Button
                   type="submit"
-                  className="w-full rounded-md bg-red-500 py-2.5 font-semibold text-white transition duration-200 hover:bg-red-600"
+                  className="w-full rounded-md bg-[#a93226] py-2.5 font-semibold text-white transition duration-200 hover:bg-[#c0392b] focus-visible:ring-2 focus-visible:ring-[#d94a4a]"
                   disabled={loading}
                 >
                   {loading ? "Signing in..." : "Sign In"}

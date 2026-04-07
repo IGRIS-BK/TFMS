@@ -176,18 +176,24 @@ export default function AddFranchiseModal({
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
       <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-gray-200 bg-white px-5 py-4">
+        <div
+          className="flex items-start justify-between px-5 py-3 
+bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] 
+text-white border-b border-white/20"
+        >
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">
+            <h2 className="text-2xl font-bold text-white">
               {data ? "Edit Franchise" : "Add Franchise"}
             </h2>
-            <p className="text-sm text-gray-500">Franchise information</p>
+            <p className="text-sm text-white/80">Franchise information</p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-800 text-2xl text-white transition hover:bg-slate-700"
+            className="px-5 py-3 
+bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] 
+text-white border-b border-white/20"
           >
             ×
           </button>
@@ -441,7 +447,9 @@ export default function AddFranchiseModal({
           <button
             type="button"
             onClick={handleSave}
-            className="rounded-md bg-red-600 px-5 py-2 text-sm text-white hover:bg-red-700"
+            className="px-5 py-3 
+bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] 
+text-white border-b border-white/20"
           >
             Save
           </button>

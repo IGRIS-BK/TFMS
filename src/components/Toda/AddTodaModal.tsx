@@ -168,7 +168,7 @@ export default function AddTodaModal({ onClose, onSuccess }: Props) {
   return (
     <div className="bg-white rounded-2xl w-full max-w-md shadow-xl border border-red-500/20 overflow-hidden">
       {/* HEADER */}
-      <div className="px-5 py-3 border-b bg-gradient-to-r from-red-600 to-red-500 text-white">
+      <div className="px-5 py-3 border-b bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white">
         <h2 className="text-base font-bold tracking-wide">Add TODA</h2>
         <p className="text-[10px] text-red-100">Gasan Federation TODA</p>
       </div>
@@ -257,7 +257,7 @@ export default function AddTodaModal({ onClose, onSuccess }: Props) {
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="px-4 py-1 text-xs bg-red-600 text-white rounded"
+          className="px-4 py-1 text-xs bg-[#c0392b] text-white rounded hover:bg-[#a93226] transition disabled:opacity-60"
         >
           {loading ? "Saving..." : "Save"}
         </button>

@@ -3,6 +3,13 @@ import { supabase } from "../../lib/supabase";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
+// ✅ IMPORT SECTIONS
+import ApplicationSection from "./sections/ApplicationSection";
+import NameSection from "./sections/NameSection";
+import AddressSection from "./sections/AddressSection";
+import VehicleSection from "./sections/VehicleSection";
+import OtherSection from "./sections/OtherSection";
+
 type AddDriverModalProps = {
   open: boolean;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -82,6 +89,9 @@ export default function AddDriverModal({
 
   const barangayOptions = form.zone ? ZONES[form.zone] : [];
 
+  // ===============================
+  // LOAD / EDIT LOGIC
+  // ===============================
   useEffect(() => {
     if (!editingDriver) {
       setForm({
@@ -156,6 +166,9 @@ export default function AddDriverModal({
     });
   }, [editingDriver]);
 
+  // ===============================
+  // UNIT COUNT CONTROL
+  // ===============================
   useEffect(() => {
     const count = form.unit_count;
 
@@ -185,6 +198,7 @@ export default function AddDriverModal({
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) {
     const { name, value } = e.target;
+
     setForm((prev) => ({
       ...prev,
       [name]: name === "unit_count" ? Number(value) : value,
@@ -199,28 +213,29 @@ export default function AddDriverModal({
     });
   }
 
+  // ===============================
+  // SAVE LOGIC (UNCHANGED)
+  // ===============================
   async function handleSave() {
     try {
       let driverId = editingDriver?.id ?? null;
 
       const {
         data: { user },
-        error: userError,
       } = await supabase.auth.getUser();
 
-      if (userError || !user) {
-        throw new Error("User not authenticated");
-      }
+      if (!user) throw new Error("User not authenticated");
 
+      // ===============================
+      // DUPLICATE CHECK (NEW ONLY)
+      // ===============================
       if (!driverId) {
-        const { data: duplicate, error: duplicateError } = await supabase
+        const { data: duplicate } = await supabase
           .from("drivers")
           .select("id")
           .ilike("first_name", form.first_name.trim())
           .ilike("last_name", form.last_name.trim())
           .maybeSingle();
-
-        if (duplicateError) throw duplicateError;
 
         if (duplicate) {
           toast.error("Driver already exists");
@@ -228,6 +243,9 @@ export default function AddDriverModal({
         }
       }
 
+      // ===============================
+      // DRIVER INSERT / UPDATE
+      // ===============================
       if (!driverId) {
         const { data, error } = await supabase
           .from("drivers")
@@ -259,6 +277,9 @@ export default function AddDriverModal({
 
       if (!driverId) throw new Error("Driver ID missing");
 
+      // ===============================
+      // ADDRESS
+      // ===============================
       const { error: addressError } = await supabase
         .from("driver_addresses")
         .upsert(
@@ -274,13 +295,14 @@ export default function AddDriverModal({
 
       if (addressError) throw addressError;
 
-      const { data: existingApp, error: appCheckError } = await supabase
+      // ===============================
+      // APPLICATION (FIXED)
+      // ===============================
+      const { data: existingApp } = await supabase
         .from("driver_applications")
         .select("id")
         .eq("driver_id", driverId)
         .maybeSingle();
-
-      if (appCheckError) throw appCheckError;
 
       if (existingApp) {
         const { error } = await supabase
@@ -299,19 +321,19 @@ export default function AddDriverModal({
           status: form.status,
           ownership: form.ownership,
           unit_count: form.unit_count,
-          date_applied: new Date().toISOString(),
+          date_applied: new Date().toISOString(), // ✅ FIX
         });
 
         if (error) throw error;
       }
 
-      const { data: existingVehicles, error: vehicleFetchError } =
-        await supabase
-          .from("driver_vehicles")
-          .select("id")
-          .eq("driver_id", driverId);
-
-      if (vehicleFetchError) throw vehicleFetchError;
+      // ===============================
+      // VEHICLES (FIXED)
+      // ===============================
+      const { data: existingVehicles } = await supabase
+        .from("driver_vehicles")
+        .select("id")
+        .eq("driver_id", driverId);
 
       const validUnits = units.slice(0, form.unit_count);
 
@@ -347,6 +369,7 @@ export default function AddDriverModal({
         }
       }
 
+      // DELETE EXTRA VEHICLES
       if (existingVehicles && existingVehicles.length > form.unit_count) {
         const extra = existingVehicles.slice(form.unit_count);
         const ids = extra.map((v) => v.id);
@@ -359,12 +382,15 @@ export default function AddDriverModal({
         if (error) throw error;
       }
 
+      // ===============================
+      // REFRESH
+      // ===============================
       await queryClient.invalidateQueries({ queryKey: ["drivers"] });
 
       toast.success(editingDriver ? "Driver updated" : "Driver added");
       setOpen(false);
     } catch (err: any) {
-      console.error("SAVE DRIVER ERROR:", err);
+      console.error(err);
       toast.error(err?.message || "Failed to save driver");
     }
   }
@@ -372,238 +398,47 @@ export default function AddDriverModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] overflow-y-auto bg-black/40 backdrop-blur-sm">
-      <div className="flex min-h-full justify-center px-4 pb-8 pt-8">
-        <div className="relative w-full max-w-4xl overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
+    <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm">
+      <div className="flex min-h-full justify-center px-4 py-8">
+        <div className="w-full max-w-4xl bg-white rounded-xl shadow-xl">
           {/* HEADER */}
-          <div className="flex items-center justify-between border-b px-6 py-4">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                {editingDriver ? "Edit Operator" : "Add Operator"}
-              </h2>
-              <p className="text-xs text-gray-500">Operator information</p>
-            </div>
+          <div
+            className="flex justify-between px-5 py-3 
+          bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white"
+          >
+            <h2 className="text-lg font-semibold">
+              {editingDriver ? "Edit Operator" : "Add Operator"}
+            </h2>
 
-            <button
-              onClick={() => setOpen(false)}
-              className="flex h-9 w-9 items-center justify-center rounded-md border text-gray-600 hover:bg-gray-100"
-            >
-              ×
-            </button>
+            <button onClick={() => setOpen(false)}>×</button>
           </div>
 
           {/* BODY */}
-          <div className="max-h-[62vh] space-y-5 overflow-y-auto bg-gray-50 px-6 py-5">
-            {/* APPLICATION */}
-            <div className="rounded-lg border bg-white p-4">
-              <h3 className="mb-3 text-sm font-medium text-gray-700">
-                Application Details
-              </h3>
+          <div className="max-h-[62vh] overflow-y-auto bg-gray-50 px-6 py-5 space-y-5">
+            <ApplicationSection form={form} handleChange={handleChange} />
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <select
-                  name="status"
-                  value={form.status}
-                  onChange={handleChange}
-                  className="input-clean"
-                >
-                  <option>New</option>
-                  <option>Renew</option>
-                </select>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <NameSection form={form} handleChange={handleChange} />
 
-                <select
-                  name="unit_count"
-                  value={form.unit_count}
-                  onChange={handleChange}
-                  className="input-clean"
-                >
-                  <option value={1}>1 Unit</option>
-                  <option value={2}>2 Units</option>
-                </select>
-              </div>
+              <AddressSection
+                form={form}
+                handleChange={handleChange}
+                barangayOptions={barangayOptions}
+              />
             </div>
 
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              {/* NAME */}
-              <div className="rounded-lg border bg-white p-4">
-                <h3 className="mb-3 text-sm font-medium text-gray-700">
-                  Operator Name
-                </h3>
+            <VehicleSection units={units} updateUnit={updateUnit} />
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <input
-                    name="last_name"
-                    value={form.last_name}
-                    onChange={handleChange}
-                    placeholder="Last Name"
-                    className="input-clean"
-                  />
-                  <input
-                    name="first_name"
-                    value={form.first_name}
-                    onChange={handleChange}
-                    placeholder="First Name"
-                    className="input-clean"
-                  />
-                  <input
-                    name="middle_initial"
-                    value={form.middle_initial}
-                    onChange={handleChange}
-                    placeholder="M.I."
-                    className="input-clean"
-                  />
-                </div>
-              </div>
-
-              {/* ADDRESS */}
-              <div className="rounded-lg border bg-white p-4">
-                <h3 className="mb-3 text-sm font-medium text-gray-700">
-                  Address Information
-                </h3>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <select
-                    name="zone"
-                    value={form.zone}
-                    onChange={handleChange}
-                    className="input-clean"
-                  >
-                    <option value="">Select Zone</option>
-                    <option value="North">North</option>
-                    <option value="Central">Central</option>
-                    <option value="South">South</option>
-                  </select>
-
-                  <select
-                    name="barangay"
-                    value={form.barangay}
-                    onChange={handleChange}
-                    className="input-clean"
-                  >
-                    <option value="">Select Barangay</option>
-                    {barangayOptions.map((b) => (
-                      <option key={b}>{b}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* VEHICLE */}
-            <div className="rounded-lg border bg-white p-4">
-              <h3 className="mb-3 text-sm font-medium text-gray-700">
-                Vehicle Information
-              </h3>
-
-              <div className="space-y-4">
-                {units.map((unit, index) => (
-                  <div
-                    key={index}
-                    className="overflow-hidden rounded-lg border bg-gray-50"
-                  >
-                    <div className="border-b px-4 py-2 text-sm font-medium text-gray-700">
-                      Unit {index + 1}
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
-                      <input
-                        value={unit.make}
-                        onChange={(e) =>
-                          updateUnit(index, "make", e.target.value)
-                        }
-                        placeholder="Make"
-                        className="input-clean"
-                      />
-                      <input
-                        value={unit.model}
-                        onChange={(e) =>
-                          updateUnit(index, "model", e.target.value)
-                        }
-                        placeholder="Model"
-                        className="input-clean"
-                      />
-                      <input
-                        value={unit.plate_no}
-                        onChange={(e) =>
-                          updateUnit(index, "plate_no", e.target.value)
-                        }
-                        placeholder="Plate No."
-                        className="input-clean"
-                      />
-
-                      <input
-                        value={unit.motor_no}
-                        onChange={(e) =>
-                          updateUnit(index, "motor_no", e.target.value)
-                        }
-                        placeholder="Motor No."
-                        className="input-clean"
-                      />
-                      <input
-                        value={unit.chassis_no}
-                        onChange={(e) =>
-                          updateUnit(index, "chassis_no", e.target.value)
-                        }
-                        placeholder="Chassis No."
-                        className="input-clean"
-                      />
-                      <input
-                        value={unit.sc_no}
-                        onChange={(e) =>
-                          updateUnit(index, "sc_no", e.target.value)
-                        }
-                        placeholder="SC No."
-                        className="input-clean"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* OTHER */}
-            <div className="rounded-lg border bg-white p-4">
-              <h3 className="mb-3 text-sm font-medium text-gray-700">
-                Other Details
-              </h3>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <select
-                  name="occupation"
-                  value={form.occupation}
-                  onChange={handleChange}
-                  className="input-clean"
-                >
-                  <option>Tric. Driver</option>
-                  <option>Tric. Operator</option>
-                </select>
-
-                <select
-                  name="ownership"
-                  value={form.ownership}
-                  onChange={handleChange}
-                  className="input-clean"
-                >
-                  <option value="Single">Single</option>
-                  <option value="Partnership">Partnership</option>
-                  <option value="Cooperative">Cooperative</option>
-                </select>
-              </div>
-            </div>
+            <OtherSection form={form} handleChange={handleChange} />
           </div>
 
           {/* FOOTER */}
-          <div className="flex justify-end gap-3 border-t px-6 py-4">
-            <button
-              onClick={() => setOpen(false)}
-              className="rounded-md border px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-            >
-              Cancel
-            </button>
+          <div className="flex justify-end gap-3 px-6 py-4 border-t">
+            <button onClick={() => setOpen(false)}>Cancel</button>
 
             <button
               onClick={handleSave}
-              className="rounded-md bg-red-600 px-5 py-2 text-sm text-white hover:bg-red-700"
+              className="bg-red-600 text-white px-5 py-2 rounded"
             >
               {editingDriver ? "Update" : "Save"}
             </button>

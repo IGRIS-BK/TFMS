@@ -88,7 +88,7 @@ export default function TodaPage() {
 
           <button
             onClick={() => setOpenModal(true)}
-            className="flex items-center gap-2 bg-red-600 text-white px-5 py-2.5 rounded-xl shadow-lg hover:bg-red-700 transition"
+            className="flex items-center gap-2 bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white px-5 py-2.5 rounded-xl shadow-lg hover:bg-red-700 transition"
           >
             ＋ Add TODA
           </button>
@@ -108,7 +108,7 @@ export default function TodaPage() {
               className="border rounded-2xl overflow-hidden shadow-sm bg-white"
             >
               {/* 🔴 FEDERATION HEADER (STATIC) */}
-              <div className="px-5 py-4 bg-gradient-to-r from-red-600 to-red-500 text-white">
+              <div className="px-5 py-4 bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white">
                 <h2 className="text-sm font-bold tracking-wide">{fed.name}</h2>
                 <p className="text-[10px] text-red-100">
                   President: {fed.president_name || "-"}
@@ -152,14 +152,16 @@ export default function TodaPage() {
                         <div className="mt-4 flex gap-2">
                           <button
                             onClick={() => setViewTodaId(toda.id)}
-                            className="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 text-sm"
+                            className="flex-1 bg-[#c0392b] text-white py-2 rounded-lg 
+    hover:bg-[#a93226] transition text-sm shadow-sm"
                           >
                             View
                           </button>
 
                           <button
                             onClick={() => setEditTodaId(toda.id)}
-                            className="flex-1 border border-gray-300 py-2 rounded-lg hover:bg-gray-100 text-sm"
+                            className="flex-1 border border-gray-300 py-2 rounded-lg 
+    hover:bg-gray-100 text-sm transition"
                           >
                             Edit
                           </button>

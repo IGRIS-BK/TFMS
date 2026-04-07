@@ -59,7 +59,7 @@ export default function EditFederationModal({
     <div className="bg-white rounded-2xl w-full max-w-md shadow-xl border">
 
       {/* HEADER */}
-      <div className="px-5 py-3 bg-red-600 text-white rounded-t-2xl">
+      <div className="px-4 py-1 text-xs bg-[#c0392b] text-white rounded hover:bg-[#a93226] transition disabled:opacity-60">
         <h2 className="text-sm font-bold">Edit Federation</h2>
       </div>
 

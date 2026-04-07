@@ -200,7 +200,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white">
+          <Card className="shadow-lg rounded-xl bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
                 <p className="text-xs uppercase tracking-wide opacity-80">

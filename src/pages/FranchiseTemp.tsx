@@ -198,7 +198,7 @@ export default function Franchise() {
 
         <button
           onClick={handleAdd}
-          className="bg-red-600 hover:bg-red-700 text-white shadow-lg rounded-lg px-6 py-3"
+          className="bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white shadow-lg rounded-lg px-6 py-3"
         >
           Add Franchise
         </button>
