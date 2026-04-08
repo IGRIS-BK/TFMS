@@ -141,7 +141,7 @@ export default function FranchiseTable({
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(7);
+  const [pageSize, setPageSize] = useState(20);
 
   const total = franchises.length;
   const totalPages = Math.ceil(total / pageSize);

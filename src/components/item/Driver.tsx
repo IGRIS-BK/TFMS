@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 export type Driver = {
+  driver_applications: any;
   created_at: string;
   id: string;
   first_name: string;
