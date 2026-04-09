@@ -88,6 +88,9 @@ export default function useFranchiseForm(
     setForm((prev) => ({ ...prev, [name]: value }));
   }
 
+  // ===============================
+  // SAVE (🔥 FIXED HERE)
+  // ===============================
   async function handleSave() {
     try {
       if (!form.franchise_no.trim()) {
@@ -110,11 +113,34 @@ export default function useFranchiseForm(
         toda_id: form.toda_id || null,
       };
 
-      await saveFranchise({ data, form: cleanForm });
+      // 🔹 SAVE FRANCHISE
+      const franchise = await saveFranchise({
+        data,
+        form: cleanForm,
+      });
 
-      toast.success(
-        data ? "Franchise updated" : "Franchise added"
-      );
+      const franchiseId = franchise?.id || data?.id;
+
+      // 🔥 FIX: SYNC TODA MEMBERS
+      if (form.toda_id && franchiseId) {
+        // check if already exists
+        const { data: existing } = await supabase
+          .from("toda_members")
+          .select("id")
+          .eq("driver_id", form.driver_id)
+          .eq("toda_id", form.toda_id)
+          .maybeSingle();
+
+        if (!existing) {
+          await supabase.from("toda_members").insert({
+            toda_id: form.toda_id,
+            driver_id: form.driver_id,
+            franchise_id: franchiseId,
+          });
+        }
+      }
+
+      toast.success(data ? "Franchise updated" : "Franchise added");
 
       await reloadFranchises();
       onClose();

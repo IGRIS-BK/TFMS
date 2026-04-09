@@ -14,7 +14,7 @@ export default function EditTodaModal({ todaId, onClose, onSuccess }: any) {
 
         {/* BODY */}
         <div className="p-5 space-y-4">
-          <TodaFormFields {...t} />
+          <TodaFormFields {...t} eligiblePresidents={t.eligiblePresidents} />
 
           <div className="border p-2 rounded bg-gray-50 max-h-36 overflow-y-auto">
             {t.drivers.map((d: any) => (

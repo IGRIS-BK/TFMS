@@ -6,8 +6,9 @@ type Driver = {
   first_name: string;
   last_name: string;
   franchise_no: string;
-  isAssigned?: boolean;
+  franchise_id?: string;
   assignedToda?: string | null;
+  isPresident?: boolean;
 };
 
 export default function useAddToda(onSuccess: () => void, onClose: () => void) {
@@ -19,6 +20,7 @@ export default function useAddToda(onSuccess: () => void, onClose: () => void) {
   const [federationId, setFederationId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [eligiblePresidents, setEligiblePresidents] = useState<Driver[]>([]);
   const [selectedDrivers, setSelectedDrivers] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -27,6 +29,10 @@ export default function useAddToda(onSuccess: () => void, onClose: () => void) {
     fetchFederation();
   }, []);
 
+  const normalize = (name: string) =>
+    name.toLowerCase().replace(/\s+/g, " ").trim();
+
+  // 🔹 FETCH FEDERATION
   const fetchFederation = async () => {
     const { data, error } = await supabase
       .from("toda_federations")
@@ -39,8 +45,9 @@ export default function useAddToda(onSuccess: () => void, onClose: () => void) {
     }
   };
 
+  // 🔹 FETCH DRIVERS + APPLY ALL RULES
   const fetchDrivers = async () => {
-    const { data, error } = await supabase.from("drivers").select(`
+    const { data: driverData, error } = await supabase.from("drivers").select(`
       id,
       first_name,
       last_name,
@@ -52,27 +59,91 @@ export default function useAddToda(onSuccess: () => void, onClose: () => void) {
       return;
     }
 
-    const formatted: Driver[] =
-      data
-        ?.map((d: any) => ({
+    // 🔹 GET ALL PRESIDENTS
+    const { data: todaData } = await supabase
+      .from("todas")
+      .select("president_name");
+
+    const presidentNames =
+      todaData
+        ?.map((t) => t.president_name)
+        .filter(Boolean)
+        .map((name) => normalize(name)) || [];
+
+    const allDrivers: Driver[] =
+      driverData?.map((d: any) => {
+        const franchise = d.franchises?.[0];
+        const fullName = `${d.first_name} ${d.last_name}`;
+
+        return {
           id: d.id,
           first_name: d.first_name,
           last_name: d.last_name,
-          franchise_no: d.franchises?.[0]?.franchise_no || "-",
-          assignedToda: d.franchises?.[0]?.toda || null,
-          isAssigned: Boolean(d.franchises?.[0]?.toda),
-        }))
-        .filter((d: Driver) => !d.assignedToda) || [];
+          franchise_no: franchise?.franchise_no || "-",
+          franchise_id: franchise?.id,
+          assignedToda: franchise?.toda || null,
+          isPresident: presidentNames.includes(normalize(fullName)),
+        };
+      }) || [];
 
-    setDrivers(formatted);
+    // 🔥 MEMBERS → ONLY fully available drivers
+    const availableDrivers = allDrivers.filter(
+      (d) =>
+        d.franchise_id &&
+        !d.assignedToda && // not in any TODA
+        !d.isPresident // not already president
+    );
+
+    // 🔥 PRESIDENTS → same strict rule
+    const uniquePresidents = Array.from(
+      new Map(
+        allDrivers
+          .filter(
+            (d) =>
+              d.franchise_id &&
+              d.franchise_no !== "-" &&
+              !d.assignedToda && // ❌ not member anywhere
+              !d.isPresident // ❌ not already president
+          )
+          .map((d) => [normalize(`${d.first_name} ${d.last_name}`), d])
+      ).values()
+    );
+
+    setDrivers(availableDrivers);
+    setEligiblePresidents(uniquePresidents);
   };
 
+  // 🔥 REMOVE PRESIDENT FROM MEMBERS LIST + SELECTION
+  useEffect(() => {
+    if (!president) return;
+
+    const presidentDriver = eligiblePresidents.find(
+      (d) =>
+        normalize(`${d.first_name} ${d.last_name}`) ===
+        normalize(president)
+    );
+
+    if (!presidentDriver) return;
+
+    setSelectedDrivers((prev) =>
+      prev.filter((id) => id !== presidentDriver.id)
+    );
+
+    setDrivers((prev) =>
+      prev.filter((d) => d.id !== presidentDriver.id)
+    );
+  }, [president, eligiblePresidents]);
+
+  // 🔹 TOGGLE DRIVER
   const toggleDriver = (id: string) => {
     setSelectedDrivers((prev) =>
-      prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id],
+      prev.includes(id)
+        ? prev.filter((d) => d !== id)
+        : [...prev, id]
     );
   };
 
+  // 🔹 SEARCH FILTER
   const filteredDrivers = useMemo(() => {
     const query = search.toLowerCase().trim();
 
@@ -84,76 +155,80 @@ export default function useAddToda(onSuccess: () => void, onClose: () => void) {
     });
   }, [drivers, search]);
 
+  // 🔹 SUBMIT
   const handleSubmit = async () => {
-    if (!name.trim()) {
-      alert("TODA name is required");
-      return;
-    }
-
-    if (!federationId) {
-      alert("Federation not found");
-      return;
-    }
+    if (!name.trim()) return alert("TODA name is required");
+    if (!president.trim()) return alert("President is required");
+    if (!federationId) return alert("Federation not found");
 
     setLoading(true);
 
-    const { data: existing } = await supabase
-      .from("franchises")
-      .select("id")
-      .in("driver_id", selectedDrivers)
-      .not("toda", "is", null);
+    try {
+      const { data: toda, error } = await supabase
+        .from("todas")
+        .insert({
+          name,
+          president_name: president,
+          route,
+          description,
+          federation_id: federationId,
+        })
+        .select()
+        .single();
 
-    if (existing && existing.length > 0) {
-      alert("Some franchises are already assigned to another TODA");
-      setLoading(false);
-      return;
-    }
+      if (error || !toda) throw error;
 
-    const { data: toda, error } = await supabase
-      .from("todas")
-      .insert({
-        name,
-        president_name: president,
-        route,
-        description,
-        federation_id: federationId,
-      })
-      .select()
-      .single();
+      const members = selectedDrivers
+        .map((id) => {
+          const d = drivers.find((x) => x.id === id);
+          if (!d?.franchise_id) return null;
 
-    if (error || !toda) {
-      console.error("Insert TODA error:", error);
-      setLoading(false);
-      return;
-    }
+          return {
+            toda_id: toda.id,
+            driver_id: id,
+            franchise_id: d.franchise_id,
+          };
+        })
+        .filter(Boolean) as any[];
 
-    if (selectedDrivers.length > 0) {
-      const { data: franchises } = await supabase
-        .from("franchises")
-        .select("id, driver_id")
-        .in("driver_id", selectedDrivers);
+      // 🔥 ADD PRESIDENT AS MEMBER
+      const presidentDriver = eligiblePresidents.find(
+        (d) =>
+          normalize(`${d.first_name} ${d.last_name}`) ===
+          normalize(president)
+      );
 
-      if (franchises && franchises.length > 0) {
-        const ids = franchises.map((f) => f.id);
+      if (presidentDriver?.franchise_id) {
+        const alreadyIncluded = members.some(
+          (m) => m.driver_id === presidentDriver.id
+        );
+
+        if (!alreadyIncluded) {
+          members.push({
+            toda_id: toda.id,
+            driver_id: presidentDriver.id,
+            franchise_id: presidentDriver.franchise_id,
+          });
+        }
+      }
+
+      if (members.length > 0) {
+        await supabase.from("toda_members").insert(members);
 
         await supabase
           .from("franchises")
           .update({ toda: toda.id })
-          .in("id", ids);
-
-        await supabase.from("toda_members").insert(
-          franchises.map((f) => ({
-            toda_id: toda.id,
-            driver_id: f.driver_id,
-            franchise_id: f.id,
-          })),
-        );
+          .in("id", members.map((m) => m.franchise_id));
       }
-    }
 
-    setLoading(false);
-    onSuccess();
-    onClose();
+      onSuccess();
+      onClose();
+    } catch (err) {
+      console.error("Add TODA failed:", err);
+      alert("Failed to save TODA");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return {
@@ -169,6 +244,7 @@ export default function useAddToda(onSuccess: () => void, onClose: () => void) {
     setSearch,
     drivers,
     filteredDrivers,
+    eligiblePresidents,
     selectedDrivers,
     toggleDriver,
     loading,

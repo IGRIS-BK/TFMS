@@ -407,7 +407,6 @@ export async function cancelFranchiseVehicles({
 }
 
 export async function getTodaEditData(todaId: string) {
-  // 🔹 1. TODA INFO
   const { data: toda, error: todaError } = await supabase
     .from("todas")
     .select("*")
@@ -416,18 +415,16 @@ export async function getTodaEditData(todaId: string) {
 
   if (todaError) throw todaError;
 
-  // 🔹 2. DRIVERS + FRANCHISE + TODA MEMBERS
   const { data: driverData, error: driverError } = await supabase
     .from("drivers")
     .select(`
       id,
       first_name,
       last_name,
-
       franchises (
         id,
         franchise_no,
-
+        toda,
         toda_members (
           toda_id,
           todas (
@@ -440,9 +437,10 @@ export async function getTodaEditData(todaId: string) {
 
   if (driverError) throw driverError;
 
-  const drivers =
+  const allDrivers =
     driverData?.map((d: any) => {
       const franchise = d.franchises?.[0];
+      const membership = franchise?.toda_members?.[0];
 
       return {
         id: d.id,
@@ -450,17 +448,22 @@ export async function getTodaEditData(todaId: string) {
         last_name: d.last_name,
         franchise_no: franchise?.franchise_no || "-",
         franchise_id: franchise?.id,
-        assignedToda:
-          franchise?.toda_members?.[0]?.todas?.id || null,
+        assignedToda: franchise?.toda || membership?.toda_id || null,
       };
     }) || [];
 
-  // 🔹 3. FILTER DRIVERS
-  const filteredDrivers = drivers.filter(
+  const filteredDrivers = allDrivers.filter(
     (d: any) => !d.assignedToda || d.assignedToda === todaId
   );
 
-  // 🔹 4. CURRENT MEMBERS
+  const eligiblePresidents = Array.from(
+    new Map(
+      allDrivers
+        .filter((d: any) => d.franchise_id && d.franchise_no !== "-")
+        .map((d: any) => [`${d.first_name} ${d.last_name}`.toLowerCase(), d])
+    ).values()
+  );
+
   const { data: members, error: memberError } = await supabase
     .from("toda_members")
     .select("driver_id")
@@ -474,5 +477,6 @@ export async function getTodaEditData(todaId: string) {
     toda,
     drivers: filteredDrivers,
     selectedDrivers,
+    eligiblePresidents,
   };
 }

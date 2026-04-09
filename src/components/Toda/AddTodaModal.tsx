@@ -19,19 +19,18 @@ export default function AddTodaModal({ onClose, onSuccess }: Props) {
         className="bg-white rounded-2xl w-full max-w-md shadow-xl border border-red-500/20 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* HEADER */}
         <div className="px-5 py-3 border-b bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white">
           <h2 className="text-base font-bold tracking-wide">Add TODA</h2>
           <p className="text-[10px] text-red-100">Gasan Federation TODA</p>
         </div>
 
-        {/* BODY */}
         <div className="p-5 space-y-4">
           <TodaFormFields
             name={t.name}
             setName={t.setName}
             president={t.president}
             setPresident={t.setPresident}
+            eligiblePresidents={t.eligiblePresidents}
             route={t.route}
             setRoute={t.setRoute}
             description={t.description}
@@ -47,7 +46,6 @@ export default function AddTodaModal({ onClose, onSuccess }: Props) {
           />
         </div>
 
-        {/* FOOTER */}
         <div className="flex justify-end gap-2 px-5 py-3 border-t bg-gray-50">
           <button
             onClick={onClose}

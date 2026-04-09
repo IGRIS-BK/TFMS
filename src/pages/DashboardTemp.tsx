@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 
 import DashboardMainGrid from "@/components/dashboard/DashboardMainGrid";
+import DashboardBottomGrid from "@/components/dashboard/DashboardBottomGrid";
 import DashboardStats from "@/components/dashboard/DashboardStats";
 
-// Types
 type Franchise = {
   id: number;
   unit_no: string;
@@ -24,12 +24,6 @@ export default function Dashboard() {
   const [totalFranchises, setTotalFranchises] = useState<number>(0);
   const [todaCount, setTodaCount] = useState(0);
 
-  const [filterMode, setFilterMode] = useState<"year" | "month" | "week">(
-    "year",
-  );
-  const [selectedMonth, setSelectedMonth] = useState<number | "">("");
-  const [selectedWeek, setSelectedWeek] = useState<number | "">("");
-
   useEffect(() => {
     checkUser();
     loadDashboardData();
@@ -38,14 +32,8 @@ export default function Dashboard() {
       .channel("franchise-changes")
       .on(
         "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "franchises",
-        },
-        () => {
-          loadDashboardData();
-        },
+        { event: "*", schema: "public", table: "franchises" },
+        () => { loadDashboardData(); }
       )
       .subscribe();
 
@@ -68,18 +56,18 @@ export default function Dashboard() {
       .from("franchises")
       .select(
         `
-      id,
-      unit_no,
-      status,
-      created_at,
-      expires_at,
-      driver:drivers!franchises_driver_id_fkey (
         id,
-        last_name,
-        first_name,
-        middle_initial
-      )
-    `,
+        unit_no,
+        status,
+        created_at,
+        expires_at,
+        driver:drivers!franchises_driver_id_fkey (
+          id,
+          last_name,
+          first_name,
+          middle_initial
+        )
+      `
       )
       .order("created_at", { ascending: false });
 
@@ -104,7 +92,6 @@ export default function Dashboard() {
       .from("drivers")
       .select("*", { count: "exact", head: true });
 
-    // 🔥 ADD THIS
     const { data: cancellationData } = await supabase
       .from("franchise_cancellations")
       .select("*");
@@ -112,60 +99,16 @@ export default function Dashboard() {
     setRecentFranchises(formattedFranchises);
     setTotalDrivers(driverCount || 0);
     setTotalFranchises(franchiseCount || 0);
-
-    // 🔥 ADD THIS
     setCancellations(cancellationData || []);
   }
 
-  function getWeekOfMonth(date: Date) {
-    const firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
-    return Math.ceil((date.getDate() + firstDay.getDay()) / 7);
-  }
-
-  // 🔵 FILTER FRANCHISES
-  const filteredFranchises = recentFranchises.filter((f) => {
-    const date = new Date(f.created_at);
-
-    if (filterMode === "year") return true;
-
-    if (selectedMonth !== "" && date.getMonth() !== selectedMonth) {
-      return false;
-    }
-
-    if (filterMode === "week" && selectedWeek !== "") {
-      const week = getWeekOfMonth(date);
-      if (week !== selectedWeek) return false;
-    }
-
-    return true;
-  });
-
-  // 🔴 FILTER CANCELLATIONS
-  const filteredCancellations = cancellations.filter((c) => {
-    const date = new Date(c.cancelled_at);
-
-    if (filterMode === "year") return true;
-
-    if (selectedMonth !== "" && date.getMonth() !== selectedMonth) {
-      return false;
-    }
-
-    if (filterMode === "week" && selectedWeek !== "") {
-      const week = getWeekOfMonth(date);
-      if (week !== selectedWeek) return false;
-    }
-
-    return true;
-  });
-
   return (
     <main className="w-full min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+
       {/* HEADER */}
       <div className="bg-white/90 backdrop-blur border-b border-gray-200 px-6 py-4 flex justify-between items-center shadow-sm sticky top-0 z-20">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">
-            Dashboard Overview
-          </h1>
+          <h1 className="text-xl font-bold text-gray-900">Dashboard Overview</h1>
           <p className="text-xs text-gray-500">System Activity & Records</p>
         </div>
       </div>
@@ -179,16 +122,14 @@ export default function Dashboard() {
         />
 
         <DashboardMainGrid
-          filteredFranchises={filteredFranchises}
-          filteredCancellations={filteredCancellations}
-          filterMode={filterMode}
-          setFilterMode={setFilterMode}
-          selectedMonth={selectedMonth}
-          setSelectedMonth={setSelectedMonth}
-          selectedWeek={selectedWeek}
-          setSelectedWeek={setSelectedWeek}
+          filteredFranchises={recentFranchises}
+          filteredCancellations={cancellations}
         />
+
+        {/* NEW BOTTOM SECTION */}
+        <DashboardBottomGrid />
       </div>
+
     </main>
   );
 }

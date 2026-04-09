@@ -22,32 +22,40 @@ export default function useEditToda(
   const [description, setDescription] = useState("");
 
   const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [eligiblePresidents, setEligiblePresidents] = useState<Driver[]>([]);
   const [selectedDrivers, setSelectedDrivers] = useState<string[]>([]);
 
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetchData();
+    if (todaId) fetchData();
   }, [todaId]);
 
   const fetchData = async () => {
-    const { toda, drivers, selectedDrivers } =
-      await getTodaEditData(todaId);
+    try {
+      const { toda, drivers, selectedDrivers, eligiblePresidents } =
+        await getTodaEditData(todaId);
 
-    if (toda) {
-      setName(toda.name || "");
-      setPresident(toda.president_name || "");
-      setRoute(toda.route || "");
-      setDescription(toda.description || "");
+      if (toda) {
+        setName(toda.name || "");
+        setPresident(toda.president_name || "");
+        setRoute(toda.route || "");
+        setDescription(toda.description || "");
+      }
+
+      setDrivers(drivers || []);
+      setEligiblePresidents(eligiblePresidents || []);
+      setSelectedDrivers(selectedDrivers || []);
+    } catch (err) {
+      console.error("Fetch edit TODA error:", err);
     }
-
-    setDrivers(drivers);
-    setSelectedDrivers(selectedDrivers);
   };
 
   const toggleDriver = (id: string) => {
     setSelectedDrivers((prev) =>
-      prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id]
+      prev.includes(id)
+        ? prev.filter((d) => d !== id)
+        : [...prev, id]
     );
   };
 
@@ -55,6 +63,7 @@ export default function useEditToda(
     setLoading(true);
 
     try {
+      // 🔹 UPDATE TODA INFO
       await supabase
         .from("todas")
         .update({
@@ -65,13 +74,14 @@ export default function useEditToda(
         })
         .eq("id", todaId);
 
-      // CLEAR OLD MEMBERS
+      // 🔹 REMOVE OLD MEMBERS
       const { data: old } = await supabase
         .from("toda_members")
         .select("franchise_id")
         .eq("toda_id", todaId);
 
-      const ids = old?.map((m) => m.franchise_id).filter(Boolean) || [];
+      const ids =
+        old?.map((m) => m.franchise_id).filter(Boolean) || [];
 
       await supabase.from("toda_members").delete().eq("toda_id", todaId);
 
@@ -82,12 +92,13 @@ export default function useEditToda(
           .in("id", ids);
       }
 
-      // INSERT NEW MEMBERS
-      if (selectedDrivers.length) {
+      // 🔹 INSERT NEW MEMBERS
+      if (selectedDrivers.length > 0) {
         const members = selectedDrivers
           .map((id) => {
             const d = drivers.find((x) => x.id === id);
             if (!d?.franchise_id) return null;
+
             return {
               toda_id: todaId,
               driver_id: id,
@@ -96,18 +107,21 @@ export default function useEditToda(
           })
           .filter(Boolean) as any[];
 
-        await supabase.from("toda_members").insert(members);
+        if (members.length > 0) {
+          await supabase.from("toda_members").insert(members);
 
-        await supabase
-          .from("franchises")
-          .update({ toda: todaId })
-          .in("id", members.map((m) => m.franchise_id));
+          await supabase
+            .from("franchises")
+            .update({ toda: todaId })
+            .in("id", members.map((m) => m.franchise_id));
+        }
       }
 
       toast.success("TODA updated");
       onSuccess();
       onClose();
-    } catch {
+    } catch (err) {
+      console.error(err);
       toast.error("Update failed");
     } finally {
       setLoading(false);
@@ -123,7 +137,8 @@ export default function useEditToda(
         .select("franchise_id")
         .eq("toda_id", todaId);
 
-      const ids = data?.map((m) => m.franchise_id).filter(Boolean) || [];
+      const ids =
+        data?.map((m) => m.franchise_id).filter(Boolean) || [];
 
       if (ids.length) {
         await supabase
@@ -133,13 +148,13 @@ export default function useEditToda(
       }
 
       await supabase.from("toda_members").delete().eq("toda_id", todaId);
-
       await supabase.from("todas").delete().eq("id", todaId);
 
       toast.success("Deleted");
       onSuccess();
       onClose();
-    } catch {
+    } catch (err) {
+      console.error(err);
       toast.error("Delete failed");
     } finally {
       setLoading(false);
@@ -156,6 +171,7 @@ export default function useEditToda(
     description,
     setDescription,
     drivers,
+    eligiblePresidents,
     selectedDrivers,
     toggleDriver,
     handleUpdate,
