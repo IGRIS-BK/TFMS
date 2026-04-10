@@ -5,53 +5,118 @@ export default function EditTodaModal({ todaId, onClose, onSuccess }: any) {
   const t = useEditToda(todaId, onSuccess, onClose);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white w-full max-w-2xl max-h-[90vh] min-h-[400px] rounded-2xl shadow-xl border border-red-500/20 overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+
         {/* HEADER */}
-        <div className="px-5 py-3 bg-gradient-to-b from-[#d94a4a] to-[#8e1b1b] text-white">
-          Edit TODA
+        <div className="px-6 py-5
+        bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b]
+        text-white shrink-0">
+          <h2 className="text-base font-bold tracking-wide">Edit TODA</h2>
         </div>
 
         {/* BODY */}
-        <div className="p-5 space-y-4">
-          <TodaFormFields {...t} eligiblePresidents={t.eligiblePresidents} />
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 flex flex-col min-h-0">
 
-          <div className="border p-2 rounded bg-gray-50 max-h-36 overflow-y-auto">
-            {t.drivers.map((d: any) => (
-              <label key={d.id} className="flex justify-between text-xs">
-                <input
-                  type="checkbox"
-                  checked={t.selectedDrivers.includes(d.id)}
-                  onChange={() => t.toggleDriver(d.id)}
-                />
-                {d.first_name} {d.last_name}
-              </label>
-            ))}
+          {/* FORM FIELDS */}
+          <div className="border-2 border-red-500/30 rounded-xl p-4 sm:p-5 bg-white shadow-sm shrink-0">
+            <TodaFormFields {...t} eligiblePresidents={t.eligiblePresidents} />
+          </div>
+
+          {/* OPERATORS */}
+          <div className="rounded-2xl border-2 border-red-500/40 bg-white shadow-lg flex flex-col flex-1 min-h-0">
+
+            {/* HEADER */}
+            <div className="px-5 py-4 border-b
+            bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b]
+            text-white rounded-t-2xl space-y-3 shrink-0">
+              <div className="flex justify-between items-center">
+                <h4 className="text-sm font-semibold uppercase tracking-wide">
+                  Operators
+                </h4>
+                <span className="text-xs bg-white/20 px-2 py-0.5 rounded">
+                  {t.selectedDrivers.length} selected
+                </span>
+              </div>
+
+              {/* SEARCH */}
+              <input
+                value={t.search}
+                onChange={(e) => t.setSearch(e.target.value)}
+                placeholder="Search operator..."
+                className="w-full h-9 rounded-md px-3 text-sm
+                bg-white text-gray-700 border border-gray-200
+                focus:outline-none focus:ring-2 focus:ring-white"
+              />
+            </div>
+
+            {/* GRID */}
+            <div className="overflow-y-auto flex-1 min-h-0 p-4">
+              {t.filteredDrivers.length === 0 ? (
+                <p className="text-sm text-gray-400 text-center py-6">
+                  No operators found
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {t.filteredDrivers.map((d: any) => {
+                    const isSelected = t.selectedDrivers.includes(d.id);
+                    return (
+                      <div
+                        key={d.id}
+                        onClick={() => t.toggleDriver(d.id)}
+                        className={`cursor-pointer border rounded-xl p-3 transition
+                          ${isSelected
+                            ? "bg-red-50 border-red-500/60"
+                            : "bg-white border-red-500/20 hover:bg-red-50 hover:border-red-500/40"
+                          }`}
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <p className="text-sm font-medium text-gray-800 truncate">
+                            {d.first_name} {d.last_name}
+                          </p>
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => t.toggleDriver(d.id)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="mt-0.5 accent-red-600 shrink-0"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* FOOTER */}
-        <div className="flex w-full justify-between items-center px-5 py-3 border-t bg-gray-50">
-          {/* LEFT */}
+        <div className="flex justify-between items-center px-6 py-4 border-t bg-gray-50 shrink-0">
           <button
             onClick={onClose}
-            className="px-3 py-1 text-xs border border-gray-300 rounded-md hover:bg-gray-100 transition"
+            className="px-5 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-100 transition"
           >
             Cancel
           </button>
 
-          {/* RIGHT */}
           <div className="flex gap-2">
             <button
               onClick={t.handleUpdate}
-              className="px-4 py-1 text-xs bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white rounded-md hover:opacity-90 transition"
+              className="px-5 py-2 text-sm bg-gradient-to-b from-[#d94a4a] via-[#c0392b] to-[#8e1b1b] text-white rounded-md hover:opacity-90 transition"
             >
               {t.loading ? "Updating..." : "Update"}
             </button>
 
             <button
               onClick={t.handleDeleteToda}
-              className="px-3 py-1 text-xs bg-red-600 text-white rounded-md hover:bg-red-700 transition"
+              className="px-5 py-2 text-sm bg-red-600 text-white rounded-md hover:bg-red-700 transition"
             >
               Delete
             </button>

@@ -24,6 +24,7 @@ export default function useEditToda(
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [eligiblePresidents, setEligiblePresidents] = useState<Driver[]>([]);
   const [selectedDrivers, setSelectedDrivers] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
 
   const [loading, setLoading] = useState(false);
 
@@ -51,6 +52,11 @@ export default function useEditToda(
     }
   };
 
+  const filteredDrivers = drivers.filter((d) => {
+    const full = `${d.first_name} ${d.last_name}`.toLowerCase();
+    return full.includes(search.toLowerCase());
+  });
+
   const toggleDriver = (id: string) => {
     setSelectedDrivers((prev) =>
       prev.includes(id)
@@ -63,7 +69,6 @@ export default function useEditToda(
     setLoading(true);
 
     try {
-      // 🔹 UPDATE TODA INFO
       await supabase
         .from("todas")
         .update({
@@ -74,7 +79,6 @@ export default function useEditToda(
         })
         .eq("id", todaId);
 
-      // 🔹 REMOVE OLD MEMBERS
       const { data: old } = await supabase
         .from("toda_members")
         .select("franchise_id")
@@ -92,7 +96,6 @@ export default function useEditToda(
           .in("id", ids);
       }
 
-      // 🔹 INSERT NEW MEMBERS
       if (selectedDrivers.length > 0) {
         const members = selectedDrivers
           .map((id) => {
@@ -171,6 +174,9 @@ export default function useEditToda(
     description,
     setDescription,
     drivers,
+    filteredDrivers,
+    search,
+    setSearch,
     eligiblePresidents,
     selectedDrivers,
     toggleDriver,

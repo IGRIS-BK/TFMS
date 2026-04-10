@@ -32,32 +32,42 @@ export default function TodaFormFields({
 }: Props) {
   return (
     <div className="space-y-3">
+
       {/* TODA NAME */}
       <div>
-        <label className="text-[10px] font-semibold text-gray-600 uppercase">
+        <label
+          htmlFor="toda-name"
+          className="text-[10px] font-semibold text-gray-600 uppercase"
+        >
           TODA Name
         </label>
         <input
+          id="toda-name"
+          name="toda-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="w-full mt-1 border border-gray-300 rounded-md px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-red-500"
           placeholder="Enter TODA Name"
+          autoComplete="off"
         />
       </div>
 
       {/* PRESIDENT */}
       <div>
-        <label className="text-[10px] font-semibold text-gray-600 uppercase">
+        <label
+          htmlFor="toda-president"
+          className="text-[10px] font-semibold text-gray-600 uppercase"
+        >
           President
         </label>
-
         <select
+          id="toda-president"
+          name="toda-president"
           value={president}
           onChange={(e) => setPresident(e.target.value)}
           className="w-full mt-1 border border-gray-300 rounded-md px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-red-500"
         >
           <option value="">Select President</option>
-
           {eligiblePresidents.length === 0 ? (
             <option value="" disabled>
               No eligible operators found
@@ -80,27 +90,39 @@ export default function TodaFormFields({
 
       {/* ROUTE */}
       <div>
-        <label className="text-[10px] font-semibold text-gray-600 uppercase">
+        <label
+          htmlFor="toda-route"
+          className="text-[10px] font-semibold text-gray-600 uppercase"
+        >
           Route
         </label>
         <input
+          id="toda-route"
+          name="toda-route"
           value={route}
           onChange={(e) => setRoute(e.target.value)}
           className="w-full mt-1 border border-gray-300 rounded-md px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-red-500"
           placeholder="Enter Route"
+          autoComplete="off"
         />
       </div>
 
       {/* DESCRIPTION */}
       <div>
-        <label className="text-[10px] font-semibold text-gray-600 uppercase">
+        <label
+          htmlFor="toda-description"
+          className="text-[10px] font-semibold text-gray-600 uppercase"
+        >
           Description
         </label>
         <textarea
+          id="toda-description"
+          name="toda-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           className="w-full mt-1 border border-gray-300 rounded-md px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-red-500 resize-none"
           placeholder="Enter Description"
+          autoComplete="off"
         />
       </div>
     </div>

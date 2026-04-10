@@ -10,8 +10,15 @@ export default function FranchiseBasicInfo({ form, setForm }: Props) {
     <>
       {/* FRANCHISE NO */}
       <div className="rounded-xl border bg-white p-4 shadow-sm">
-        <label className="text-sm font-semibold">Franchise No.</label>
+        <label
+          htmlFor="franchise-no"
+          className="text-sm font-semibold"
+        >
+          Franchise No.
+        </label>
         <Input
+          id="franchise-no"
+          name="franchise-no"
           value={form.franchise_no}
           onChange={(e) =>
             setForm((prev: any) => ({
@@ -19,13 +26,22 @@ export default function FranchiseBasicInfo({ form, setForm }: Props) {
               franchise_no: e.target.value,
             }))
           }
+          className="mt-2 border-2 border-gray-300 focus:border-red-500 focus:ring-red-500 bg-white"
+          placeholder="Enter Franchise No."
         />
       </div>
 
       {/* DATE */}
       <div className="rounded-xl border bg-white p-4 shadow-sm">
-        <label className="text-sm font-semibold">Date Created</label>
+        <label
+          htmlFor="date-created"
+          className="text-sm font-semibold"
+        >
+          Date Created
+        </label>
         <Input
+          id="date-created"
+          name="date-created"
           type="date"
           value={form.created_at}
           onChange={(e) =>
@@ -34,6 +50,7 @@ export default function FranchiseBasicInfo({ form, setForm }: Props) {
               created_at: e.target.value,
             }))
           }
+          className="mt-2 border-2 border-gray-300 focus:border-red-500 focus:ring-red-500 bg-white"
         />
       </div>
     </>

@@ -36,22 +36,33 @@ export default function DriverSelector({
 
   return (
     <div className="rounded-xl border bg-white p-4 shadow-sm">
-      <label className="text-sm font-semibold">Assign Driver</label>
+      <label
+        htmlFor="driver-selector"
+        className="text-sm font-semibold"
+      >
+        Assign Driver
+      </label>
 
       <Button
+        id="driver-selector"
+        name="driver-selector"
         type="button"
         variant="outline"
         onClick={() => setDriverOpen((prev) => !prev)}
-        className="w-full justify-between"
+        className="w-full justify-between mt-2 border-2 border-gray-300 hover:border-red-500 bg-white"
       >
         {selectedDriverName || "Select driver..."}
         <ChevronsUpDown className="h-4 w-4 opacity-50" />
       </Button>
 
       {driverOpen && (
-        <div className="border bg-white mt-2">
+        <div className="border-2 border-gray-200 rounded-lg bg-white mt-2 overflow-hidden">
           <Command>
-            <CommandInput placeholder="Search driver..." />
+            <CommandInput
+              id="driver-search"
+              name="driver-search"
+              placeholder="Search driver..."
+            />
             <CommandList>
               <CommandEmpty>No driver found.</CommandEmpty>
               <CommandGroup>
