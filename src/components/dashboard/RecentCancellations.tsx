@@ -8,7 +8,7 @@ function formatDate(dateStr: string) {
 }
 
 export default function RecentCancellations() {
-  const { data, loading } = useRecentCancellations(5);
+  const { data, loading } = useRecentCancellations(3);
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">

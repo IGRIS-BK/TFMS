@@ -9,7 +9,7 @@ export type RecentCancellation = {
   initials: string;
 };
 
-export function useRecentCancellations(limit = 5) {
+export function useRecentCancellations(limit = 3) {
   const [data, setData] = useState<RecentCancellation[]>([]);
   const [loading, setLoading] = useState(false);
 

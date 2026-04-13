@@ -68,7 +68,6 @@ export const updateDriver = async (id: string, updates: any) => {
 
 // ================= GET FRANCHISES =================
 export async function getFranchises() {
-  console.log("FUNCTION CALLED ✅");
 
   const { data, error } = await supabase
     .from("franchises")

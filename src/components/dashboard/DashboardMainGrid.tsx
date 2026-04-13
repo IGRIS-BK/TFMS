@@ -1,6 +1,6 @@
 import WeeklySummary from "@/components/dashboard/WeeklySummary";
 import ActivitySummary from "@/components/dashboard/ActivitySummary";
-import { Card, CardContent, } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 type Props = {
   filteredFranchises: any[];
@@ -12,10 +12,10 @@ export default function DashboardMainGrid({
   filteredCancellations,
 }: Props) {
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 min-h-[500px]">
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
 
-      {/* LEFT */}
-      <Card className="xl:col-span-8 shadow-lg rounded-xl border bg-white flex flex-col">
+      {/* LEFT — Weekly Summary */}
+      <Card className="xl:col-span-8 shadow-sm rounded-xl border bg-white">
         <CardContent className="p-6">
           <WeeklySummary
             franchises={filteredFranchises}
@@ -24,7 +24,7 @@ export default function DashboardMainGrid({
         </CardContent>
       </Card>
 
-      {/* RIGHT */}
+      {/* RIGHT — Activity Summary */}
       <div className="xl:col-span-4">
         <ActivitySummary />
       </div>

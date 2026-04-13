@@ -23,3 +23,25 @@ export function formatDate(input: string): string {
     year: "numeric",
   });
 }
+
+export function formatDateOnly(value: unknown): string {
+  if (!value) return "-";
+  const d = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(d.getTime())) return "-";
+  return d.toISOString().slice(0, 10);
+}
+
+export function getExpirationDate(createdAt: string | null): string {
+  if (!createdAt) return "-";
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return "-";
+  date.setFullYear(date.getFullYear() + 3);
+  return date.toISOString().slice(0, 10);
+}
+
+export function isExpiredByDate(expiry: string | null): boolean {
+  if (!expiry) return false;
+  const d = new Date(expiry);
+  if (Number.isNaN(d.getTime())) return false;
+  return d.getTime() < Date.now();
+}

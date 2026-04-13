@@ -15,7 +15,7 @@ function formatDate(dateStr: string) {
 }
 
 export default function RecentFranchiseRecords() {
-  const { data, loading } = useRecentFranchises(6);
+  const { data, loading } = useRecentFranchises(9);
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">

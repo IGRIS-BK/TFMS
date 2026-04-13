@@ -1,5 +1,3 @@
-
-// ✅ NEW COMPONENTS
 import DriverSelector from "@/components/franchise/fillupform/DriverSelector";
 import VehicleSelector from "@/components/franchise/fillupform/VehicleSelector";
 import FranchiseBasicInfo from "@/components/franchise/fillupform/FranchiseBasicInfo";

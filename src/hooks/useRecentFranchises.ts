@@ -9,7 +9,7 @@ export type RecentFranchise = {
   operator_name: string;
 };
 
-export function useRecentFranchises(limit = 6) {
+export function useRecentFranchises(limit = 9) {
   const [data, setData] = useState<RecentFranchise[]>([]);
   const [loading, setLoading] = useState(false);
 

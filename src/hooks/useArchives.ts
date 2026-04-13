@@ -11,14 +11,17 @@ export default function useArchives() {
 
   const [dateFilter, setDateFilter] = useState("all");
   const [sort, setSort] = useState("desc");
+  const [refreshing, setRefreshing] = useState(false);
 
   const itemsPerPage = 7;
 
   // ===============================
   // LOAD DATA
   // ===============================
-  async function loadArchives() {
+  async function loadArchives(isRefresh = false) {
     try {
+      if (isRefresh) setRefreshing(true);
+
       const { data, error } = await supabase
         .from("franchise_cancellations")
         .select("*");
@@ -29,6 +32,8 @@ export default function useArchives() {
     } catch (err: any) {
       console.error(err);
       toast.error("Failed to load archives");
+    } finally {
+      if (isRefresh) setRefreshing(false);
     }
   }
 
@@ -164,7 +169,6 @@ export default function useArchives() {
       });
     }
 
-    // 📅 DATE FILTER
     const now = new Date();
 
     if (dateFilter !== "all") {
@@ -192,7 +196,6 @@ export default function useArchives() {
       });
     }
 
-    // 🔄 SORT
     result.sort((a, b) => {
       if (sort === "asc") {
         return new Date(a.cancelled_at).getTime() - new Date(b.cancelled_at).getTime();
@@ -216,14 +219,9 @@ export default function useArchives() {
   );
 
   const safePage = Math.min(currentPage, totalPages);
-
   const indexOfLastItem = safePage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-
-  const paginatedArchives = filteredArchives.slice(
-    indexOfFirstItem,
-    indexOfLastItem
-  );
+  const paginatedArchives = filteredArchives.slice(indexOfFirstItem, indexOfLastItem);
 
   const getPageNumbers = () => {
     if (totalPages <= 7) {
@@ -235,26 +233,10 @@ export default function useArchives() {
     }
 
     if (safePage >= totalPages - 3) {
-      return [
-        1,
-        "...",
-        totalPages - 4,
-        totalPages - 3,
-        totalPages - 2,
-        totalPages - 1,
-        totalPages,
-      ];
+      return [1, "...", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
     }
 
-    return [
-      1,
-      "...",
-      safePage - 1,
-      safePage,
-      safePage + 1,
-      "...",
-      totalPages,
-    ];
+    return [1, "...", safePage - 1, safePage, safePage + 1, "...", totalPages];
   };
 
   return {
@@ -272,14 +254,11 @@ export default function useArchives() {
     indexOfLastItem,
     getPageNumbers,
     itemsPerPage,
-
-    // 🔥 NEW (for filters)
     dateFilter,
     setDateFilter,
     sort,
     setSort,
-
-    // 🔥 refresh button
-    refresh: loadArchives,
+    refresh: () => loadArchives(true),
+    refreshing,
   };
 }
