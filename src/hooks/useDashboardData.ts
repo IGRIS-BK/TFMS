@@ -29,11 +29,15 @@ export default function useDashboard() {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "franchises" },
-        () => { loadDashboardData(); }
+        () => {
+          loadDashboardData();
+        },
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   async function checkUser() {
@@ -50,21 +54,25 @@ export default function useDashboard() {
 
       const { data: franchiseData } = await supabase
         .from("franchises")
-        .select(`
+        .select(
+          `
           id, unit_no, status, created_at, expires_at,
           driver:drivers!franchises_driver_id_fkey (
             id, last_name, first_name, middle_initial
           )
-        `)
+        `,
+        )
         .order("created_at", { ascending: false });
 
       const formattedFranchises = (franchiseData || []).map((f: any) => ({
         ...f,
-        owners: [{
-          full_name: f.driver
-            ? `${f.driver.last_name}, ${f.driver.first_name} ${f.driver.middle_initial || ""}`.trim()
-            : "Unknown",
-        }],
+        owners: [
+          {
+            full_name: f.driver
+              ? `${f.driver.last_name}, ${f.driver.first_name} ${f.driver.middle_initial || ""}`.trim()
+              : "Unknown",
+          },
+        ],
       }));
 
       const { count: todaTotal } = await supabase
@@ -96,5 +104,6 @@ export default function useDashboard() {
     totalFranchises,
     todaCount,
     loading,
+    refetch: loadDashboardData,  // ← exposed for the refresh button
   };
 }
