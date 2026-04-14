@@ -11,7 +11,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 
-import { generateCancelationExcel } from "@/components/CancelationExcel/generateCancelationExcel";
+import { generateCancellationForm } from "@/utils/generateCancellationForm";
 
 type ArchiveItem = {
   id: string;
@@ -67,10 +67,8 @@ export default function ArchivesTable({
               : "-";
 
             return (
-              <tr
-                key={a.id}
-                className="border-t hover:bg-gray-50 transition"
-              >
+              <tr key={a.id} className="border-t hover:bg-gray-50 transition">
+
                 {/* FRANCHISE */}
                 <td className="p-3 font-medium text-gray-800">
                   {a.franchise_no || "-"}
@@ -82,12 +80,8 @@ export default function ArchivesTable({
                 {/* UNIT */}
                 <td className="p-3">
                   <div className="flex flex-col text-xs">
-                    <span className="font-medium">
-                      Plate: {a.plate_no || "-"}
-                    </span>
-                    <span className="text-gray-500">
-                      Motor: {a.motor_no || "-"}
-                    </span>
+                    <span className="font-medium">Plate: {a.plate_no || "-"}</span>
+                    <span className="text-gray-500">Motor: {a.motor_no || "-"}</span>
                   </div>
                 </td>
 
@@ -112,7 +106,7 @@ export default function ArchivesTable({
                     <Button
                       size="sm"
                       disabled={isLoading}
-                      onClick={() => generateCancelationExcel(a)}
+                      onClick={() => generateCancellationForm(a.id)}
                       className="min-w-[80px] bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 hover:border-green-300 transition rounded-md"
                     >
                       Print
@@ -133,9 +127,7 @@ export default function ArchivesTable({
 
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>
-                            Delete Permanently
-                          </AlertDialogTitle>
+                          <AlertDialogTitle>Delete Permanently</AlertDialogTitle>
                           <AlertDialogDescription>
                             This will permanently delete this archive. This
                             action cannot be undone.

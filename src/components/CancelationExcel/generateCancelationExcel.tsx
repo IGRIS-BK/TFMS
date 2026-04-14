@@ -1,72 +1,86 @@
+// utils/generateCancellationForm.ts
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 
-type CancelationData = {
-  driver_name?: string;
-  franchise_no?: string;
-  toda?: string;
-  unit_no?: string;
-  cancellation_reason?: string;
-  cancelled_at?: string;
-
-  // optional fields if you have them
-  plate_no?: string;
-  motor_no?: string;
-  address?: string;
+type CancellationData = {
+  first_name?: string;
+  middle_name?: string | null;
+  last_name?: string;
+  brgy?: string | null;
+  city?: string | null;
+  province?: string | null;
+  plate_no?: string | null;
+  franchise_no?: string | null;
+  make?: string | null;
+  chassis_no?: string | null;
+  motor_no?: string | null;
+  model?: string | null;
+  mv_file_no?: string | null;
+  cancelled_at?: string | null;
 };
 
-export const generateCancelationExcel = async (
-  data: CancelationData
-) => {
+export const generateCancellationForm = async (data: CancellationData) => {
   try {
-    // 🔹 LOAD TEMPLATE
     const response = await fetch("/CancellationForm.xlsx");
     if (!response.ok) throw new Error("Template not found");
 
-    const arrayBuffer = await response.arrayBuffer();
-
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(arrayBuffer);
+    await workbook.xlsx.load(await response.arrayBuffer());
 
     const sheet = workbook.getWorksheet(1);
     if (!sheet) throw new Error("Worksheet not found");
 
-    // 🔴 SAFE FALLBACKS
-    const name = data.driver_name || "-";
-    const franchise = data.franchise_no || "-";
-    const toda = data.toda || "-";
-    const unit = data.unit_no || "-";
-    const reason = data.cancellation_reason || "-";
+    const date = data.cancelled_at ? new Date(data.cancelled_at) : new Date();
+    const day   = String(date.getDate());
+    const month = date.toLocaleString("default", { month: "long" });
+    const year  = String(date.getFullYear());
+    const dateFormatted = `${date.getMonth() + 1}/${date.getDate()}/${year}`;
 
-    const date = data.cancelled_at
-      ? new Date(data.cancelled_at)
-      : new Date();
+    const fullName = [data.first_name, data.middle_name, data.last_name]
+      .filter(Boolean)
+      .join(" ");
 
-    // 🔴 WRITE TO CELLS (adjust based on your template)
-    sheet.getCell("C10").value = name;
-    sheet.getCell("I10").value = franchise;
+    const address = [data.brgy, data.city, data.province]
+      .filter(Boolean)
+      .join(", ");
 
-    sheet.getCell("C14").value = toda;
-    sheet.getCell("C16").value = unit;
+    // Name & Address
+    sheet.getCell("A10").value = fullName;
+    sheet.getCell("A11").value = address;
 
-    sheet.getCell("C18").value = reason;
+    // Dear (Last name salutation)
+    sheet.getCell("B13").value = `Mr/Mrs/Ms: ${data.last_name ?? ""}`;
 
-    sheet.getCell("I18").value = date;
-    sheet.getCell("I18").numFmt = "mmmm dd, yyyy";
+    // Date & Plate No.
+    sheet.getCell("D15").value = dateFormatted;
+    sheet.getCell("D16").value = data.plate_no ?? "";
 
-    // 🔴 OPTIONAL VEHICLE INFO
-    if (data.plate_no) sheet.getCell("C20").value = data.plate_no;
-    if (data.motor_no) sheet.getCell("C21").value = data.motor_no;
+    // Franchise No.
+    sheet.getCell("C17").value = data.franchise_no ?? "";
+    sheet.getCell("C19").value = data.franchise_no ?? "";
 
-    // 🔴 EXPORT FILE
+    // Cancelled at date (day / month / year)
+    sheet.getCell("E19").value = day;
+    sheet.getCell("G19").value = month;
+    sheet.getCell("H19").value = year;
+
+    // Vehicle info
+    sheet.getCell("E21").value = data.make       ?? "";
+    sheet.getCell("E22").value = data.chassis_no ?? "";
+    sheet.getCell("E23").value = data.motor_no   ?? "";
+    sheet.getCell("E24").value = data.model      ?? "";
+    sheet.getCell("E25").value = data.mv_file_no ?? "";
+
+    // Issued date
+    sheet.getCell("C27").value = day;
+    sheet.getCell("E27").value = month;
+    sheet.getCell("F27").value = year;
+
     const buffer = await workbook.xlsx.writeBuffer();
-
-    const fileName = `Cancellation_${franchise}.xlsx`;
-
-    saveAs(new Blob([buffer]), fileName);
+    saveAs(new Blob([buffer]), `Cancellation_${data.franchise_no ?? "form"}.xlsx`);
 
   } catch (error) {
-    console.error("❌ Cancelation Excel Error:", error);
+    console.error("Cancellation form error:", error);
     alert("Failed to generate cancellation form.");
   }
 };
