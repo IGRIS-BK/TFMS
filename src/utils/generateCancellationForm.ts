@@ -13,7 +13,8 @@ export const generateCancellationForm = async (cancellationId: string) => {
   try {
     const { data, error } = await supabase
       .from("franchise_cancellations")
-      .select(`
+      .select(
+        `
         *,
         driver:drivers!franchise_cancellations_driver_id_fkey (
           first_name,
@@ -26,12 +27,18 @@ export const generateCancellationForm = async (cancellationId: string) => {
             province
           )
         )
-      `)
+      `,
+      )
       .eq("id", cancellationId)
       .single();
 
     if (error) {
-      console.error("Supabase error:", error.message, error.details, error.hint);
+      console.error(
+        "Supabase error:",
+        error.message,
+        error.details,
+        error.hint,
+      );
       throw new Error(error.message);
     }
 
@@ -45,7 +52,7 @@ export const generateCancellationForm = async (cancellationId: string) => {
       if (!vehicleError) vehicle = vehicleData;
     }
 
-    const driver  = data.driver;
+    const driver = data.driver;
     const address = driver?.driver_addresses;
 
     const fullName = [
@@ -65,12 +72,13 @@ export const generateCancellationForm = async (cancellationId: string) => {
       .filter(Boolean)
       .join(", ");
 
-    const date  = data.cancelled_at ? new Date(data.cancelled_at) : new Date();
+    const date = data.cancelled_at ? new Date(data.cancelled_at) : new Date();
     const month = date.toLocaleString("default", { month: "long" });
-    const year  = String(date.getFullYear());
+    const year = String(date.getFullYear());
 
     const response = await fetch("/CancellationForm.xlsx");
-    if (!response.ok) throw new Error(`Template fetch failed: ${response.status}`);
+    if (!response.ok)
+      throw new Error(`Template fetch failed: ${response.status}`);
 
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await response.arrayBuffer(), {
@@ -98,7 +106,7 @@ export const generateCancellationForm = async (cancellationId: string) => {
         { text: String(date.getDate()), font: { size: 11 } },
         {
           text: ordinal(date.getDate()).replace(String(date.getDate()), ""),
-          font: { size: 7, vertAlign: "superscript" as const },
+          font: { size: 12, vertAlign: "superscript" as const },
         },
       ],
     };
@@ -107,15 +115,15 @@ export const generateCancellationForm = async (cancellationId: string) => {
     sheet.getCell("A11").value = fullAddress;
     sheet.getCell("C13").value = driver?.last_name ?? "";
     sheet.getCell("D15").value = `${month} ${date.getDate()}, ${year}`;
-    sheet.getCell("D16").value = vehicle?.plate_no  ?? data.plate_no  ?? "";
-    sheet.getCell("C19").value = data.franchise_no  ?? "";
+    sheet.getCell("D16").value = vehicle?.plate_no ?? data.plate_no ?? "";
+    sheet.getCell("C19").value = data.franchise_no ?? "";
     sheet.getCell("E19").value = dayRichText;
     sheet.getCell("G19").value = month;
     sheet.getCell("H19").value = year;
-    sheet.getCell("E21").value = vehicle?.make       ?? "";
+    sheet.getCell("E21").value = vehicle?.make ?? "";
     sheet.getCell("E22").value = vehicle?.chassis_no ?? "";
-    sheet.getCell("E23").value = vehicle?.motor_no   ?? data.motor_no ?? "";
-    sheet.getCell("E24").value = vehicle?.model      ?? "";
+    sheet.getCell("E23").value = vehicle?.motor_no ?? data.motor_no ?? "";
+    sheet.getCell("E24").value = vehicle?.model ?? "";
     sheet.getCell("E25").value = "";
     sheet.getCell("C27").value = dayRichText;
     sheet.getCell("E27").value = `${month} ${year}`;
@@ -123,13 +131,12 @@ export const generateCancellationForm = async (cancellationId: string) => {
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(
       new Blob([buffer]),
-      `Cancellation_${data.franchise_no ?? cancellationId}.xlsx`
+      `Cancellation_${data.franchise_no ?? cancellationId}.xlsx`,
     );
 
     toast.success("Cancellation form downloaded!", {
       description: `Franchise No. ${data.franchise_no ?? cancellationId}`,
     });
-
   } catch (error) {
     console.error("Cancellation form error:", error);
     toast.error("Failed to generate cancellation form.", {
