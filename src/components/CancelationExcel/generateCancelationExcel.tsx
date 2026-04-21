@@ -21,7 +21,7 @@ type CancellationData = {
 
 export const generateCancellationForm = async (data: CancellationData) => {
   try {
-    const response = await fetch("/CancellationForm.xlsx");
+    const response = await fetch("/CancelationForm1.xlsx");
     if (!response.ok) throw new Error("Template not found");
 
     const workbook = new ExcelJS.Workbook();

@@ -76,7 +76,8 @@ export const generateCancellationForm = async (cancellationId: string) => {
     const month = date.toLocaleString("default", { month: "long" });
     const year = String(date.getFullYear());
 
-    const response = await fetch("/CancellationForm.xlsx");
+    const response = await fetch("/CancelationForm1.xlsx");
+    
     if (!response.ok)
       throw new Error(`Template fetch failed: ${response.status}`);
 
@@ -116,17 +117,17 @@ export const generateCancellationForm = async (cancellationId: string) => {
     sheet.getCell("C13").value = driver?.last_name ?? "";
     sheet.getCell("D15").value = `${month} ${date.getDate()}, ${year}`;
     sheet.getCell("D16").value = vehicle?.plate_no ?? data.plate_no ?? "";
-    sheet.getCell("C19").value = data.franchise_no ?? "";
-    sheet.getCell("E19").value = dayRichText;
-    sheet.getCell("G19").value = month;
-    sheet.getCell("H19").value = year;
-    sheet.getCell("E21").value = vehicle?.make ?? "";
-    sheet.getCell("E22").value = vehicle?.chassis_no ?? "";
-    sheet.getCell("E23").value = vehicle?.motor_no ?? data.motor_no ?? "";
-    sheet.getCell("E24").value = vehicle?.model ?? "";
-    sheet.getCell("E25").value = "";
-    sheet.getCell("C27").value = dayRichText;
-    sheet.getCell("E27").value = `${month} ${year}`;
+    sheet.getCell("C20").value = data.franchise_no ?? "";
+    sheet.getCell("E20").value = dayRichText;
+    sheet.getCell("G20").value = month;
+    sheet.getCell("H20").value = year;
+    sheet.getCell("E22").value = vehicle?.make ?? "";
+    sheet.getCell("E23").value = vehicle?.chassis_no ?? "";
+    sheet.getCell("E24").value = vehicle?.motor_no ?? data.motor_no ?? "";
+    sheet.getCell("E25").value = vehicle?.model ?? "";
+    sheet.getCell("E26").value = "";
+    sheet.getCell("C28").value = dayRichText;
+    sheet.getCell("E28").value = `${month} ${year}`;
 
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(

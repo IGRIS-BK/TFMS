@@ -26,7 +26,7 @@ export const generateDriverExcel = async (driver: Driver) => {
     sheet.getCell("J10").value = driver.middle_initial ?? "";
 
     // ADDRESS
-    sheet.getCell("C13").value = address.zone ?? "";
+    sheet.getCell("C13").value = (address.zone ?? "").toUpperCase();
     sheet.getCell("C14").value = address.barangay ?? "";
     sheet.getCell("G14").value = address.municipal ?? "";
     sheet.getCell("I14").value = address.province ?? "";
@@ -41,32 +41,36 @@ export const generateDriverExcel = async (driver: Driver) => {
     sheet.getCell("C16").value = driver.occupation ?? "";
 
     // OWNERSHIP
-    sheet.getCell("J19").value =
-      application.ownership === "Single Proprietor" ? "✔" : "";
-    sheet.getCell("J20").value =
-      application.ownership === "Partnership" ? "✔" : "";
-    sheet.getCell("J21").value =
-      application.ownership === "Cooperative" ? "✔" : "";
+    const ownership = (application.ownership ?? "").toLowerCase();
+
+    sheet.getCell("J19").value = ownership.includes("single") ? "✔" : "";
+    sheet.getCell("J20").value = ownership.includes("partner") ? "✔" : "";
+    sheet.getCell("J21").value = ownership.includes("coop") ? "✔" : "";
 
     // UNIT
     sheet.getCell("C21").value = application.unit_count ?? "";
 
-    // VEHICLES
+    // SC NO (from first vehicle)
+    const scNo = vehicles?.[0]?.sc_no ?? "";
+
+    // Put SC No in a safe fixed cell (NOT in vehicle rows)
+    sheet.getCell("K24").value = scNo;
+    // Vehicles
     const vehicleStartRow = 24;
+
     vehicles.forEach((unit: any, index: number) => {
       const row = vehicleStartRow + index;
+
       sheet.getCell(`A${row}`).value = unit.make ?? "";
       sheet.getCell(`C${row}`).value = unit.model ?? "";
       sheet.getCell(`D${row}`).value = unit.motor_no ?? "";
       sheet.getCell(`G${row}`).value = unit.chassis_no ?? "";
       sheet.getCell(`J${row}`).value = unit.plate_no ?? "";
-      sheet.getCell(`K${row}`).value = application.sc_no ?? "";
     });
 
     // ===== DATE SOURCE =====
     // Prefer application date if available, otherwise fallback to driver.created_at
-    const rawDate =
-      application.date_applied ?? driver.created_at ?? null;
+    const rawDate = application.date_applied ?? driver.created_at ?? null;
 
     console.log("Export raw date:", rawDate);
 

@@ -21,15 +21,10 @@ export default function LoginForm(props: any) {
 
   return (
     <form onSubmit={handleLogin} className="w-full max-w-sm space-y-5">
-
       {/* ✅ HEADER BACK */}
       <div className="space-y-2 mb-4">
-        <h2 className="text-3xl font-bold text-white">
-          Welcome Back
-        </h2>
-        <p className="text-sm text-white/80">
-          Sign in to your account
-        </p>
+        <h2 className="text-3xl font-bold text-white">Welcome Back</h2>
+        <p className="text-sm text-white/80">Sign in to your account</p>
       </div>
 
       <div>
@@ -53,8 +48,8 @@ export default function LoginForm(props: any) {
 
           <button
             type="button"
-            onClick={() => setShowPassword((prev: any) => !prev)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-white"
+            onClick={() => setShowPassword((prev: boolean) => !prev)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-white bg-transparent border-0 p-0 cursor-pointer hover:opacity-80 focus:outline-none"
           >
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
