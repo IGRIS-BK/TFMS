@@ -58,8 +58,6 @@ export const generateFranchiseExcel = async (franchise: Franchise) => {
     unitTarget.font = { bold: true };
     unitTarget.alignment = { horizontal: "center", vertical: "middle" };
 
-    // SC number (Franchise-level)
-    sheet.getCell("K19").value = franchise.sc_no ?? "-";
 
     // Vehicles
     const vehicles: any[] = franchise.vehicle_id
@@ -72,20 +70,22 @@ export const generateFranchiseExcel = async (franchise: Franchise) => {
       : (franchise.driver?.driver_vehicles ?? []);
 
     if (vehicles[0]) {
-      sheet.getCell("A19").value = vehicles[0].make ?? "";
-      sheet.getCell("C19").value = vehicles[0].model ?? "";
-      sheet.getCell("D19").value = vehicles[0].motor_no ?? "";
-      sheet.getCell("G19").value = vehicles[0].chassis_no ?? "";
-      sheet.getCell("J19").value = vehicles[0].plate_no ?? "";
-    }
+  sheet.getCell("A19").value = vehicles[0].make ?? "";
+  sheet.getCell("C19").value = vehicles[0].model ?? "";
+  sheet.getCell("D19").value = vehicles[0].motor_no ?? "";
+  sheet.getCell("G19").value = vehicles[0].chassis_no ?? "";
+  sheet.getCell("J19").value = vehicles[0].plate_no ?? "";
+  sheet.getCell("K19").value = vehicles[0].sc_no ?? "-";   // ✅ first vehicle sc_no
+}
 
-    if (vehicles[1]) {
-      sheet.getCell("A20").value = vehicles[1].make ?? "";
-      sheet.getCell("C20").value = vehicles[1].model ?? "";
-      sheet.getCell("D20").value = vehicles[1].motor_no ?? "";
-      sheet.getCell("G20").value = vehicles[1].chassis_no ?? "";
-      sheet.getCell("J20").value = vehicles[1].plate_no ?? "";
-    }
+if (vehicles[1]) {
+  sheet.getCell("A20").value = vehicles[1].make ?? "";
+  sheet.getCell("C20").value = vehicles[1].model ?? "";
+  sheet.getCell("D20").value = vehicles[1].motor_no ?? "";
+  sheet.getCell("G20").value = vehicles[1].chassis_no ?? "";
+  sheet.getCell("J20").value = vehicles[1].plate_no ?? "";
+  sheet.getCell("K20").value = vehicles[1].sc_no ?? "-";   // ✅ second vehicle sc_no
+}
 
     // Dates
     if (franchise.created_at) {

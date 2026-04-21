@@ -68,7 +68,6 @@ export const updateDriver = async (id: string, updates: any) => {
 
 // ================= GET FRANCHISES =================
 export async function getFranchises() {
-
   const { data, error } = await supabase
     .from("franchises")
     .select(
@@ -145,6 +144,10 @@ export async function getFranchises() {
         id,
         driver_id: row.driver_id ?? null,
         franchise_no: row.franchise_no ?? "-",
+        sc_no:
+        row.franchise_vehicles
+          ?.find((fv: any) => fv.driver_vehicles?.sc_no)
+          ?.driver_vehicles?.sc_no ?? "-",
         toda: row.toda?.name ?? "-",
         status: statusText,
         created_at: row.created_at ?? null,
@@ -178,7 +181,7 @@ export async function getFranchises() {
           motor_no: v.motor_no ?? "-",
           chassis_no: v.chassis_no ?? "-",
           plate_no: v.plate_no ?? "-",
-          sc_no: v.sc_no ?? "-",
+          sc_no: v?.sc_no ?? "-",
         });
       }
     });
@@ -287,10 +290,7 @@ export async function getDashboardStats(
 
 // ================= DELETE DRIVER =================
 export async function deleteDriver(id: string) {
-  const { data, error } = await supabase
-    .from("drivers")
-    .delete()
-    .eq("id", id);
+  const { data, error } = await supabase.from("drivers").delete().eq("id", id);
 
   if (error) {
     console.error("DELETE ERROR:", error);
@@ -335,7 +335,7 @@ export async function cancelFranchiseVehicles({
     .select("vehicle_id")
     .in(
       "vehicle_id",
-      selectedVehicles.map((v) => v.id)
+      selectedVehicles.map((v) => v.id),
     );
 
   if (checkError) throw checkError;
@@ -363,7 +363,7 @@ export async function cancelFranchiseVehicles({
         created_at: franchise.created_at ?? null,
         expires_at: franchise.expires_at ?? null,
         cancelled_at: new Date().toISOString(),
-      }))
+      })),
     );
 
   if (insertError) throw insertError;
@@ -414,9 +414,9 @@ export async function getTodaEditData(todaId: string) {
 
   if (todaError) throw todaError;
 
-  const { data: driverData, error: driverError } = await supabase
-    .from("drivers")
-    .select(`
+  const { data: driverData, error: driverError } = await supabase.from(
+    "drivers",
+  ).select(`
       id,
       first_name,
       last_name,
@@ -452,15 +452,15 @@ export async function getTodaEditData(todaId: string) {
     }) || [];
 
   const filteredDrivers = allDrivers.filter(
-    (d: any) => !d.assignedToda || d.assignedToda === todaId
+    (d: any) => !d.assignedToda || d.assignedToda === todaId,
   );
 
   const eligiblePresidents = Array.from(
     new Map(
       allDrivers
         .filter((d: any) => d.franchise_id && d.franchise_no !== "-")
-        .map((d: any) => [`${d.first_name} ${d.last_name}`.toLowerCase(), d])
-    ).values()
+        .map((d: any) => [`${d.first_name} ${d.last_name}`.toLowerCase(), d]),
+    ).values(),
   );
 
   const { data: members, error: memberError } = await supabase
