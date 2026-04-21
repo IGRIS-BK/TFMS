@@ -61,28 +61,28 @@ export default function useLogin() {
 
   // RESET PASSWORD
   async function handleForgotPassword() {
-    setError(null);
-    setMessage(null);
+  setError(null);
+  setMessage(null);
 
-    if (!email.trim()) {
-      setError("Please enter your email first.");
-      return;
-    }
-
-    setResetLoading(true);
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: "http://localhost:5173/reset-password",
-    });
-
-    if (error) {
-      setError(error.message);
-    } else {
-      setMessage("Password reset link sent.");
-    }
-
-    setResetLoading(false);
+  if (!email.trim()) {
+    setError("Please enter your email first.");
+    return;
   }
+
+  setResetLoading(true);
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+
+  if (error) {
+    setError(error.message);
+  } else {
+    setMessage("Password reset link sent.");
+  }
+
+  setResetLoading(false);
+}
 
   return {
     email,
